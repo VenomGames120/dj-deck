@@ -1,0 +1,4 @@
+Sound samples in this folder come from the Sonic Pi sample set (via the
+Adafruit-Sound-Samples collection). They were originally published on
+freesound.org under CC0 / Public Domain, so they are free to use.
+Converted from WAV to MP3.
