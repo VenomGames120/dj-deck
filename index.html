@@ -536,7 +536,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.3';
+const APP_VERSION='3.3.1';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -1528,8 +1528,8 @@ function artColors(url){
 }
 function drawFx(){
   const c=$('#pFx'),mode=OPT.pmode||'album',r=Math.min(1.5,devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight;if(!W)return;
-  if(c.width!==Math.round(W*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}
-  const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);if(mode==='none')return;
+  if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}
+  const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(r,0,0,r,0,0);if(mode==='none')return;
   const t=(now()-pfx.t0)/1000,[c1,c2]=partyCols,pu=pulse,beat=pu>.9&&pfx.lastPulse<.6;pfx.lastPulse=pu;
   x.globalCompositeOperation='lighter';
   if(mode==='album'){
