@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Decks">
 <meta name="theme-color" content="#0a0a0c">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>Decks</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Baloo+2:wght@600;800&family=Barlow+Condensed:wght@600;700;800&family=Audiowide&display=swap" rel="stylesheet">
@@ -256,6 +257,7 @@ svg.i{width:22px;height:22px;fill:currentColor;display:block;flex:none}
   <section class="mix" id="mix" aria-label="Mixer">
     <div class="lcd" id="lcd"><span class="dot" id="lcdDot"></span><div class="tx"><b id="devn">Not connected</b><span id="devSub">Sign in to start</span></div><button id="devB2">Switch device</button></div>
     <div class="setclock"><span id="clkL">Set time –</span><span id="clkR"></span></div>
+    <div class="warn" id="upd" hidden><span>A new version of Decks is ready.</span><button id="updB">Update now</button></div>
     <div class="warn" id="wake" hidden><span id="wakeT"></span><a id="wakeA" class="btn" href="https://open.spotify.com/" style="color:#06140a;background:#1ed760;border:0;font-weight:800">Open Spotify</a></div>
     <div class="warn" id="shuf" hidden><span>Shuffle is on, so your mix order won't play in order.</span><button id="shufOff">Turn off</button></div>
     <div class="tr">
@@ -419,6 +421,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
+const APP_VERSION='3.1';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -469,6 +472,7 @@ async function tokenReq(body){
 async function handleRedirect(){
   const q=new URLSearchParams(location.search);
   if(q.get('code')){history.replaceState(null,'',REDIRECT);await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIRECT,code_verifier:LS.get('dk_ver')||''});LS.del('dk_ver');toast('Signed in to Spotify')}
+  else if(q.get('v')){history.replaceState(null,'',REDIRECT)}
   else if(q.get('error')){history.replaceState(null,'',REDIRECT);toast(q.get('error')==='access_denied'?'Sign-in was cancelled':'Spotify sign-in error: '+q.get('error'))}
 }
 const loggedIn=()=>!!(LS.get('dk_rt')||LS.get('dk_at'));
@@ -1241,6 +1245,26 @@ async function wake(){if(!OPT.wake)return;try{if('wakeLock' in navigator&&!wl&&!
 document.addEventListener('pointerdown',wake);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();poll()}});
 
+/* ================= Updates =================
+   Home Screen apps on iPhone/iPad hold on to old copies. The app checks GitHub for a newer
+   version when it opens and every 10 minutes, then reloads itself with a cache-busting link.
+   It only auto-reloads once per version; if that doesn't take, it shows an Update button. */
+let newVer=null;
+async function checkUpdate(){
+  try{
+    const r=await fetch(REDIRECT+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const m=(await r.text()).match(/APP_VERSION='([^']+)'/);if(!m||m[1]===APP_VERSION)return;
+    newVer=m[1];
+    const tried=J.get('dk_upd',{});
+    if(tried.v===newVer&&Date.now()-tried.at<5*60000){$('#upd').hidden=false;return}
+    J.set('dk_upd',{v:newVer,at:Date.now()});goUpdate();
+  }catch(e){}
+}
+function goUpdate(){location.replace(REDIRECT+'?v='+encodeURIComponent(newVer||Date.now()))}
+$('#updB').addEventListener('click',goUpdate);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
+
 /* ================= Start ================= */
 (async()=>{
   applyOpt();
@@ -1250,8 +1274,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();po
   if(!loggedIn())showSetup();
   updateMixer();renderList();await poll();schedulePoll();
   requestAnimationFrame(frame);
+  setTimeout(checkUpdate,2500);
 })();
-window.__decks={S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
+window.__decks={checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
 }
 </script>
 </body>
