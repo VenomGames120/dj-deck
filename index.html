@@ -10,6 +10,9 @@
 <meta name="theme-color" content="#0a0a0c">
 <meta http-equiv="Cache-Control" content="no-cache">
 <title>Decks</title>
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-32.png">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Baloo+2:wght@600;800&family=Barlow+Condensed:wght@600;700;800&family=Audiowide&family=VT323&display=swap" rel="stylesheet">
 <script>try{const o=JSON.parse(localStorage.getItem('dk_opt')||'{}');if(o.skin)document.documentElement.dataset.skin=o.skin}catch(e){}</script>
@@ -600,7 +603,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.4.1';
+const APP_VERSION='3.4.3';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -627,7 +630,7 @@ const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ================= State ================= */
 const S={playing:false,track:null,prog:0,dur:0,at:0,device:null,ctx:null,shuffle:false,repeat:'off'};
 let pl={id:null,uri:null,name:'',tracks:[]};
-let live='a',tail=null,last=null,userUntil=0,lastUser=-1e9,backoff=0,polling=false,pollTimer=0,pendingPlay=null;
+let lastDev=null,live='a',tail=null,last=null,userUntil=0,lastUser=-1e9,backoff=0,polling=false,pollTimer=0,pendingPlay=null;
 const other=()=>live==='a'?'b':'a';
 const userAct=(ms=6000)=>{lastUser=now();userUntil=Math.max(userUntil,now()+ms)};
 const curPos=()=>S.track?Math.min(S.dur,S.prog+(S.playing?now()-S.at:0)):0;
@@ -856,7 +859,7 @@ async function poll(){
         if(last.t>userUntil&&Tm-lastUser>LEARN_QUIET&&isMixPair(prev,t)){const r=MX.add(prev.id,t.id,switchAt);if(r==='changed')toast('Your mix into "'+t.name+'" changed. Transition marker updated')}
       }
     }
-    S.device=s.device;S.playing=!!s.is_playing;S.ctx=s.context;S.shuffle=!!s.shuffle_state;S.repeat=s.repeat_state||'off';
+    S.device=s.device;lastDev=s.device.id||lastDev;S.playing=!!s.is_playing;S.ctx=s.context;S.shuffle=!!s.shuffle_state;S.repeat=s.repeat_state||'off';
     S.prog=s.progress_ms||0;S.dur=t?.duration_ms||0;S.at=Tm;S.track=t;
     last=t?{id:t.id,prog:S.prog,t:Tm,playing:S.playing}:null;
     if(t&&t.id!==prev?.id)onTrackChange(t,prev,switchAt);
@@ -892,7 +895,7 @@ async function onTrackChange(t,prev,switchAt){
   if(S.track?.id!==t.id)return;
   D.pending=nx;
   if(!tail||tail.s!==other())loadDeck(other(),nx,'cued');
-  if(!inPlaylist())refreshQueue();
+  if(!inPlaylist()||likedCtx())refreshQueue();
   renderList();
 }
 function endTail(){
@@ -902,7 +905,20 @@ function endTail(){
 }
 async function ensureCtx(){
   const c=S.ctx;
-  if(c?.type!=='playlist'||!c.uri||c.uri===pl.uri)return;
+  if(!c?.uri||c.uri===pl.uri)return;
+  /* Liked Songs and albums load like a playlist: setlist, next deck, set map and planner all work */
+  if(c.type==='collection'||/:collection$/.test(c.uri)){
+    try{const out=[];let url='/me/tracks?limit=50';while(url&&out.length<500){const j=await api(url);out.push(...(j?.items||[]).map(x=>x?.track).filter(t=>t&&t.id));url=j?.next||null}
+      if(out.length){pl={id:'liked',uri:c.uri,name:'Liked Songs',tracks:out};prefetchBpms(out.slice(0,60));renderList()}}
+    catch(e){qvErr=e.status===403||e.status===401?'Sign in again (Account button) so Decks can read your Liked Songs':e.message;renderList()}
+    return;
+  }
+  if(c.type==='album'){
+    try{const id=c.uri.split(':').pop(),a=await api('/albums/'+id);const tr=(a?.tracks?.items||[]).filter(t=>t&&t.id).map(t=>({...t,album:{name:a.name,images:a.images}}));
+      if(tr.length){pl={id:'album:'+id,uri:c.uri,name:a.name||'Album',tracks:tr};prefetchBpms(tr);renderList()}}catch(e){}
+    return;
+  }
+  if(c.type!=='playlist')return;
   const id=c.uri.split(':').pop();
   try{const j=await api('/playlists/'+id);await openPlaylist({id,uri:c.uri,name:j?.name||'Playlist'})}
   catch(e){pl={id,uri:c.uri,name:'Playlist',tracks:[]};renderList()}
@@ -917,7 +933,7 @@ function isMixPair(a,b){
 }
 async function nextTrack(t){
   if(queuedNext){if(queuedNext.id===t.id)queuedNext=null;else return queuedNext}
-  if(pl.tracks.length&&S.ctx?.uri===pl.uri&&!S.shuffle){
+  if(pl.tracks.length&&S.ctx?.uri===pl.uri&&!S.shuffle&&!likedCtx()){
     const i=pl.tracks.findIndex(x=>x.id===t.id);
     if(i>=0)return pl.tracks[i+1]||(S.repeat==='context'?pl.tracks[0]:null);
   }
@@ -991,7 +1007,7 @@ function updateMixer(){
 }
 async function play(body){
   if(!loggedIn())return showSetup();
-  let dev=null;pendingPlay=body||{};
+  let dev=S.device?.id||null;pendingPlay=body||{};
   if(!S.device){
     const dv=await api('/me/player/devices').catch(()=>null);
     const list=(dv?.devices||[]).filter(x=>!x.is_restricted);
@@ -1010,7 +1026,7 @@ async function startPlayback(devId,body){
   const has=body&&Object.keys(body).length;
   const send=b=>api('/me/player/play'+q,{method:'PUT',body:b?JSON.stringify(b):undefined,force:true});
   try{await send(has?body:undefined);hideWake();return true}
-  catch(e){if(e.status!==403||e.reason==='PREMIUM_REQUIRED')throw e}
+  catch(e){if((e.status!==403&&e.status!==404)||e.reason==='PREMIUM_REQUIRED')throw e}
   const pos=Math.round(curPos());
   const exact=has?body:(S.track?(S.ctx?.uri?{context_uri:S.ctx.uri,offset:{uri:S.track.uri},position_ms:pos}:{uris:[S.track.uri],position_ms:pos}):null);
   if(exact){try{await send(exact);hideWake();return true}catch(e){}}
@@ -1160,16 +1176,28 @@ function initScratch(d){
       const pp=pauseP;pauseP=null;
       (async()=>{
         await pp; /* the pause must land before we play, or it can arrive last and leave the song stopped */
-        try{await api('/me/player/seek?position_ms='+Math.round(to),{method:'PUT',force:true})}catch(err){}
-        try{await startPlayback(null)}catch(err){toast(err.message)}
-        await wait(1200);
-        const st=await api('/me/player',{force:true}).catch(()=>null);
-        if(st&&!st.is_playing){try{await startPlayback(null)}catch(err){}}
+        await resumeAt(Math.round(to));
         poll();
       })();
     }else seekTo(to);
   };
   d.plat.addEventListener('pointerup',up);d.plat.addEventListener('pointercancel',up);
+}
+
+/* Resume at a spot, reliably. After a pause, iPhone/iPad Spotify can stop counting as the "active"
+   device, so a plain play gets refused. Steps: seek + play on that device by name, check;
+   re-select the device with play on, check; replay the exact song at the exact spot, check. */
+async function resumeAt(pos){
+  const dev=S.device?.id||lastDev,q=dev?'?device_id='+encodeURIComponent(dev):'';
+  const playing=async()=>{await wait(900);const st=await api('/me/player',{force:true}).catch(()=>null);return !!st?.is_playing};
+  try{await api('/me/player/seek?position_ms='+pos+(dev?'&device_id='+encodeURIComponent(dev):''),{method:'PUT',force:true})}catch(e){}
+  try{await api('/me/player/play'+q,{method:'PUT',force:true})}catch(e){}
+  if(await playing())return hideWake(),true;
+  if(dev){try{await api('/me/player',{method:'PUT',body:JSON.stringify({device_ids:[dev],play:true}),force:true})}catch(e){}
+    if(await playing()){try{await api('/me/player/seek?position_ms='+pos+'&device_id='+encodeURIComponent(dev),{method:'PUT',force:true})}catch(e){}return hideWake(),true}}
+  const exact=S.track?(S.ctx?.uri?{context_uri:S.ctx.uri,offset:{uri:S.track.uri},position_ms:pos}:{uris:[S.track.uri],position_ms:pos}):null;
+  if(exact){try{await api('/me/player/play'+q,{method:'PUT',body:JSON.stringify(exact),force:true})}catch(e){}if(await playing())return hideWake(),true}
+  showWake();return false;
 }
 
 /* ================= BPM =================
@@ -1392,9 +1420,9 @@ function renderSet(){
   $('#histCopy').hidden=$('#histClear').hidden=$('#histCard').hidden=true;
   const list=viewTracks(),isQ=list!==pl.tracks;
   const total=list.reduce((a,t)=>a+(t.duration_ms||0),0);
-  $('#setSum').textContent=isQ?`Spotify queue · ${list.length} tracks · ${fmtH(total)}`:pl.name?`${pl.name} · ${list.length} tracks · ${fmtH(total)}`:'';
+  $('#setSum').textContent=isQ?`${likedCtx()?'Liked Songs · up next from Spotify\'s queue':'Spotify queue'} · ${list.length} tracks · ${fmtH(total)}`:pl.name?`${pl.name} · ${list.length} tracks · ${fmtH(total)}`:'';
   const L=$('#setL');renderMap();
-  if(!list.length){L.innerHTML='<li class="empty-msg">No playlist loaded yet. Open the crate to pick one, or start playing anything in Spotify to see its queue.</li>';return}
+  if(!list.length){L.innerHTML=`<li class="empty-msg">${S.track&&!inPlaylist()?esc(qvErr||'Loading what\'s playing…'):'No playlist loaded yet. Open the crate to pick one, or start playing anything in Spotify to see its queue.'}</li>`;return}
   const cur=S.track?.id,cue=D[other()].track?.id,cc=live==='a'?'var(--a)':'var(--b)';
   L.innerHTML=list.map((t,i)=>{
     const nx=list[i+1],jd=nx?tempoJump(bpmOf(t),bpmOf(nx)):null,mp=nx&&MX.has(t.id,nx.id)?MX.get(t.id,nx.id):null,bpm=bpmOf(t);
@@ -1409,12 +1437,16 @@ function renderMap(){
 function tickMap(){const c=$('#smap .cur');if(c&&S.track){const m=liveMix();c.style.setProperty('--f',Math.min(1,curPos()/(m.known?m.mix:S.dur)).toFixed(3))}}
 $('#smap').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;if(viewTracks()!==pl.tracks)return;const t=pl.tracks[+b.dataset.i];if(t){tail=null;play({context_uri:pl.uri,offset:{uri:t.uri}})}});
 /* ---- queue view: when you're not playing a loaded playlist, the setlist follows Spotify's queue ---- */
-let qv={tracks:[],at:0};
+let qv={tracks:[],at:0},qvErr='';
 const inPlaylist=()=>!!(pl.tracks.length&&S.ctx?.uri===pl.uri);
-const viewTracks=()=>!inPlaylist()&&qv.tracks.length&&S.track?qv.tracks:pl.tracks;
+const likedCtx=()=>!!(S.ctx&&(S.ctx.type==='collection'||/:collection$/.test(S.ctx.uri||'')));
+/* Liked Songs: show what will really play next (Spotify's queue, with shuffle and anything you queued),
+   falling back to the Liked Songs list only if Spotify won't share the queue */
+const viewTracks=()=>!S.track?pl.tracks:likedCtx()?(qv.tracks.length?qv.tracks:pl.tracks):inPlaylist()?pl.tracks:qv.tracks;
 async function refreshQueue(){
-  if(!loggedIn()||!S.track||inPlaylist())return;
-  try{const q=await api('/me/player/queue');const seen=new Set(),list=[q?.currently_playing,...(q?.queue||[])].filter(x=>x&&x.type==='track'&&x.id&&!seen.has(x.id)&&seen.add(x.id));qv={tracks:list,at:Date.now()};prefetchBpms(list.slice(0,25));renderList()}catch(e){}
+  if(!loggedIn()||!S.track||(inPlaylist()&&!likedCtx()))return;
+  try{const q=await api('/me/player/queue');const seen=new Set(),list=[q?.currently_playing,...(q?.queue||[])].filter(x=>x&&x.type==='track'&&x.id&&!seen.has(x.id)&&seen.add(x.id));qv={tracks:list,at:Date.now()};qvErr='';prefetchBpms(list.slice(0,25));renderList()}
+  catch(e){qv={tracks:[],at:Date.now()};qvErr="Spotify isn't sharing the queue right now ("+e.message+')';renderList()}
 }
 /* ---- set planner ---- */
 function tempoJump(a,b){if(!a||!b)return null;const d=Math.min(...[b,b*2,b/2].map(x=>Math.abs(x-a)/a));return d}
@@ -1435,7 +1467,7 @@ function renderPlan(){
   $('#plFlow').innerHTML=rows.map((t,i)=>{const nx=rows[i+1],d=nx?tempoJump(bpmOf(t),bpmOf(nx)):undefined,b=bpmOf(t);
     return `<li class="fl${t.id===cur?.id?' cur':''}"><span class="n">${i+1}</span><span class="tx"><b>${esc(t.name)}</b><span>${esc(artists(t))}</span></span><span class="bp">${b?Math.round(b)+' BPM':'–'}</span>${d===undefined?'<span class="jump" style="visibility:hidden">end</span>':`<span class="jump ${jumpCls(d)}" title="change into the next song">${jumpTxt(d)}</span>`}</li>`}).join('');
 }
-$('#planB').addEventListener('click',()=>{if(!inPlaylist())refreshQueue();renderPlan();$('#plan').hidden=false});
+$('#planB').addEventListener('click',()=>{if(!inPlaylist()||likedCtx())refreshQueue();renderPlan();$('#plan').hidden=false});
 $('#plX').addEventListener('click',()=>{$('#plan').hidden=true});
 $('#plOrd').addEventListener('click',()=>{planOrder='set';$('#plOrd').classList.add('on');$('#plBpm').classList.remove('on');renderPlan()});
 $('#plBpm').addEventListener('click',()=>{planOrder='bpm';$('#plBpm').classList.add('on');$('#plOrd').classList.remove('on');renderPlan()});
@@ -1461,7 +1493,7 @@ $('#histClear').addEventListener('click',()=>{J.set('dk_hist',[]);renderHist();t
 $('#setL').addEventListener('click',e=>{if(tab!=='set')return;const r=e.target.closest('.row');if(!r)return;if(viewTracks()!==pl.tracks){toast('This is Spotify\'s queue. Spotify doesn\'t let apps jump or reorder inside it');return}const t=pl.tracks[+r.dataset.i];if(t){tail=null;play({context_uri:pl.uri,offset:{uri:t.uri}})}});
 function updateClock(){
   tickMap();
-  if(S.track&&!inPlaylist()&&Date.now()-qv.at>20000)refreshQueue();
+  if(S.track&&(!inPlaylist()||likedCtx())&&Date.now()-qv.at>20000)refreshQueue();
   if(!$('#plan').hidden&&Date.now()-(window.__plT||0)>5000){window.__plT=Date.now();renderPlan()}
   const s=sessionOf(getHist());
   $('#clkL').textContent=s.length&&S.track&&S.playing?'Set time '+fmt(Date.now()-s[0].at):'Set time –';
