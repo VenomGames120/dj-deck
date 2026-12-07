@@ -473,7 +473,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.2';
+const APP_VERSION='3.2.1';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -726,7 +726,7 @@ async function poll(){
       if(est>prev.duration_ms*0.3&&est<prev.duration_ms+3000){
         switchAt=Math.min(est,prev.duration_ms);
         /* Learn only from hand-overs nobody touched: no seek, skip or crossfader move in the 10s before */
-        if(last.t>userUntil&&Tm-lastUser>LEARN_QUIET){const r=MX.add(prev.id,t.id,switchAt);if(r==='changed')toast('Your mix into "'+t.name+'" changed. Transition marker updated')}
+        if(last.t>userUntil&&Tm-lastUser>LEARN_QUIET&&isMixPair(prev,t)){const r=MX.add(prev.id,t.id,switchAt);if(r==='changed')toast('Your mix into "'+t.name+'" changed. Transition marker updated')}
       }
     }
     S.device=s.device;S.playing=!!s.is_playing;S.ctx=s.context;S.shuffle=!!s.shuffle_state;S.repeat=s.repeat_state||'off';
@@ -779,7 +779,14 @@ async function ensureCtx(){
   try{const j=await api('/playlists/'+id);await openPlaylist({id,uri:c.uri,name:j?.name||'Playlist'})}
   catch(e){pl={id,uri:c.uri,name:'Playlist',tracks:[]};renderList()}
 }
-let queuedNext=null;
+let queuedNext=null;const cuedIds=new Set();
+/* Only learn real hand-overs from your mix: never to or from a song you cued from search,
+   and only between songs that sit next to each other in the playlist */
+function isMixPair(a,b){
+  if(cuedIds.has(a.id)||cuedIds.has(b.id))return false;
+  if(pl.tracks.length&&S.ctx?.uri===pl.uri){const i=pl.tracks.findIndex(x=>x.id===a.id);return i>=0&&pl.tracks[i+1]?.id===b.id}
+  return true;
+}
 async function nextTrack(t){
   if(queuedNext){if(queuedNext.id===t.id)queuedNext=null;else return queuedNext}
   if(pl.tracks.length&&S.ctx?.uri===pl.uri&&!S.shuffle){
@@ -1141,7 +1148,7 @@ const FX=[
     const g=G(0),lp=F('lowpass',2400);lp.connect(g);send(g,.12,.8);const L=beatSec()*4;env(g,t,.02,L-.25,.2,.16);
     const o=osc('square',540,t,L,lp),l=AC.createOscillator(),lg=G(240);l.type='triangle';l.frequency.setValueAtTime(1/beatSec(),t);l.frequency.linearRampToValueAtTime(4/beatSec(),t+L);l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+L+.05);o.frequency.linearRampToValueAtTime(800,t+L)}},
   {name:'Scratch',col:'#ffb020',q:'beat',play(t){/* real vinyl scratch, chopped in 16ths: forward, back, forward, back */
-    if(!SB.scratch)return;const out=G(1);send(out,.06);const s16=beatSec()/4;
+    if(!SB.scratch)return;const out=G(1.9);send(out,.06);const s16=beatSec()/4;
     [[0,1],[1,-1],[2,1],[3,-1],[4,1],[6,-1]].forEach(([n,dir])=>sp(dir>0?SB.scratch:SB.scratchRev,t+n*s16,out,{rate:dir>0?1.1:1.25,gain:.95,dur:s16*1.3}))}},
   {name:'Rewind',col:'#b56cff',q:'bar',play(t){const out=G(1);send(out,.12);sp(SB.rewind,t,out,{gain:.95})}},
   {name:'Backspin',col:'#7a6cff',q:'bar',play(t){const out=G(1);send(out,.15);sp(SB.backspin,t,out,{gain:1})}},
@@ -1195,7 +1202,7 @@ document.addEventListener('pointerdown',()=>{ac()},{once:true,capture:true});
 /* hand scratch: a real choir "aah" follows your finger, forwards or backwards */
 function scratchStart(){
   if(!ac()||!SB.choir)return{};
-  const g=G(1),lp=F('lowpass',6000);g.connect(lp);lp.connect(fxOut);
+  const g=G(2.2),lp=F('lowpass',6000);g.connect(lp);lp.connect(fxOut);
   const mk=buf=>{const s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.playbackRate.value=.01;const sg=G(0);s.connect(sg);sg.connect(g);s.start();return{s,sg}};
   return{f:mk(SB.choir),r:mk(SB.choirRev),g};
 }
@@ -1450,7 +1457,7 @@ async function cueTrack(t){
   if(!S.device){toast('Start playing first, then cue a track');return}
   try{
     await api('/me/player/queue?uri='+encodeURIComponent(t.uri),{method:'POST',force:true});
-    queuedNext=t;D.pending=t;if(!tail)loadDeck(other(),t,'cued');
+    queuedNext=t;cuedIds.add(t.id);D.pending=t;if(!tail)loadDeck(other(),t,'cued');
     $('#crate').hidden=true;renderList();
     toast(`"${t.name}" cued on deck ${other().toUpperCase()}. It has no saved transition, so it will cut in`);
   }catch(e){toast("Couldn't cue: "+e.message)}
@@ -1530,7 +1537,7 @@ setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
   requestAnimationFrame(frame);
   setTimeout(checkUpdate,2500);
 })();
-window.__decks={checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
+window.__decks={isMixPair,checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
 }
 </script>
 </body>
