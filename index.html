@@ -96,7 +96,7 @@ header>div:last-child{display:flex;gap:8px}
   <section class="mix" aria-label="Mixer">
     <div class="dev" id="dev"><span class="dot"></span><span id="devn">Not connected</span></div>
     <div class="xf"><span>A</span><input type="range" id="xf" min="0" max="100" value="0" aria-label="Crossfader"><span>B</span></div>
-    <div class="hint">Slide all the way over to mix into the cued deck</div>
+    <div class="hint">Slide all the way over to jump to your saved transition</div>
     <div class="tr">
       <button id="prev" aria-label="Previous track"><svg class="i" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
       <button id="pp" aria-label="Play or pause"></button>
@@ -186,7 +186,7 @@ const fmt=ms=>{ms=Math.max(0,ms||0);const s=Math.floor(ms/1000);return Math.floo
 const REDIRECT=location.origin+location.pathname;
 const SCOPES='user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative';
 const API='https://api.spotify.com/v1';
-const REST=-32,START=-15,END=5;
+const REST=-32,START=-15,END=5,MIX_LEAD=30000;
 const ICON_PLAY='<svg class="i" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
 const ICON_PAUSE='<svg class="i" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 let clientId=LS.get('dk_cid')||'';
@@ -324,15 +324,26 @@ async function nextTrack(t){
 
 /* ---------- Mixer ---------- */
 const xf=$('#xf');let xfDrag=false;
-function xfTo(s){if(!xfDrag)xf.value=s==='a'?0:100}
+let xfAnim=0;
+function xfTo(s){
+  if(xfDrag)return;const to=s==='a'?0:100,from=+xf.value;if(from===to)return;
+  cancelAnimationFrame(xfAnim);const t0=performance.now();
+  const step=now=>{const k=Math.min(1,(now-t0)/1800);xf.value=from+(to-from)*(k<.5?2*k*k:1-2*(1-k)*(1-k));if(k<1)xfAnim=requestAnimationFrame(step)};
+  xfAnim=requestAnimationFrame(step);
+}
 xf.addEventListener('input',()=>{xfDrag=true});
 xf.addEventListener('change',()=>{
   xfDrag=false;const target=live==='a'?100:0;
   if(Math.abs(+xf.value-target)<=15&&D[other()].track)mixIn();else xfTo(live);
 });
+/* Never hard-skip: jump to just before the end so Spotify plays the playlist's own saved transition */
 async function mixIn(){
-  toast('Mixing into deck '+other().toUpperCase());
-  try{await api('/me/player/next',{method:'POST'});setTimeout(poll,600)}catch(e){toast(e.message);xfTo(live)}
+  if(!S.track||!S.dur){xfTo(live);return}
+  const p=S.prog+(S.playing?performance.now()-S.at:0),target=Math.max(0,S.dur-MIX_LEAD);
+  if(p>=target-1000){toast('The transition is already coming up');xfTo(live);return}
+  toast('Jumping to the transition into deck '+other().toUpperCase());
+  try{await api('/me/player/seek?position_ms='+target,{method:'PUT'});S.prog=target;S.at=performance.now();setTimeout(poll,600)}catch(e){toast(e.message)}
+  xfTo(live);
 }
 function updateMixer(){
   const dv=$('#dev');dv.classList.toggle('on',!!S.device);
@@ -432,7 +443,7 @@ function renderCrate(){
     L.innerHTML=list.length?list.map(p=>{const im=p.images?.[0]?.url,n=p.items?.total??p.tracks?.total;return `<li class="row" data-id="${esc(p.id)}">${im?`<img src="${esc(im)}" alt="">`:'<span class="ph"></span>'}<span class="tx"><b>${esc(p.name)}</b><span>${n!=null?esc(n)+' tracks':esc(p.owner?.display_name||'')}</span></span></li>`}).join(''):'<li class="empty-msg">No playlists match.</li>';
   }else{
     const v=crate.view,list=v.tracks.map((t,i)=>({t,i})).filter(({t})=>!q||(t.name+' '+(t.artists||[]).map(a=>a.name).join(' ')).toLowerCase().includes(q));
-    L.innerHTML=`<li class="row" data-top="1"><span class="ph" style="display:grid;place-items:center;background:var(--a);color:#0d0d0f">${ICON_PLAY}</span><span class="tx"><b>Play this set from the top</b><span>${esc(v.tracks.length)} tracks</span></span></li>`+
+    L.innerHTML=`<li><a class="row" data-top="1" href="https://open.spotify.com/playlist/${encodeURIComponent(v.id)}" style="color:inherit;text-decoration:none"><span class="ph" style="display:grid;place-items:center;background:var(--a);color:#0d0d0f">${ICON_PLAY}</span><span class="tx"><b>Play the mix in Spotify</b><span>Opens Spotify so your saved transitions play. Hit play there, then come back.</span></span></a></li>`+
       list.map(({t,i})=>{const im=t.album?.images?.[t.album.images.length-1]?.url;return `<li class="row" data-i="${i}">${im?`<img src="${esc(im)}" alt="" loading="lazy">`:'<span class="ph"></span>'}<span class="tx"><b>${esc(t.name)}</b><span>${esc((t.artists||[]).map(a=>a.name).join(', '))}</span></span><span class="d">${fmt(t.duration_ms)}</span></li>`}).join('');
   }
 }
@@ -450,10 +461,10 @@ $('#cL').addEventListener('click',async e=>{
   }else{
     const v=crate.view;
     if(!v.tracks.length)return toast('That playlist has no playable tracks');
-    const t=r.dataset.top?v.tracks[0]:v.tracks[+r.dataset.i];
     pl={id:v.id,uri:v.uri,name:v.name,tracks:v.tracks};renderSet();
     $('#crate').hidden=true;
-    await play({context_uri:v.uri,offset:{uri:t.uri}});
+    if(r.dataset.top)return; /* let the link open Spotify */
+    await play({context_uri:v.uri,offset:{uri:v.tracks[+r.dataset.i].uri}});
   }
 });
 $('#cQ').addEventListener('input',renderCrate);
