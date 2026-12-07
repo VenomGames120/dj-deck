@@ -504,7 +504,7 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
 @media(max-aspect-ratio:1/1){.pwrap{flex-direction:column;text-align:center}.artbox{width:min(78vw,46vh)}}
 #pMelt{position:absolute;left:-10%;top:-10%;width:120%;height:140%;pointer-events:none;z-index:2}
 #pMelt[hidden]{display:none}
-.ghost{position:absolute;inset:0;width:100%;height:100%;border-radius:18px;object-fit:cover;z-index:2;pointer-events:none}
+.mixghost{position:absolute;inset:0;width:100%;height:100%;border-radius:18px;object-fit:cover;z-index:2;pointer-events:none}
 #pMixing{position:absolute;left:50%;bottom:-18px;transform:translate(-50%,100%);z-index:3;white-space:nowrap;font:800 15px/1 var(--head);letter-spacing:.1em;padding:9px 14px;border-radius:999px;background:var(--pc,#fff);color:#000;box-shadow:0 0 30px -4px var(--pc,#fff)}
 #pMixing[hidden]{display:none}
 #pCount{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1;font:800 min(48vw,60vh)/1 var(--head);color:var(--pc,#fff);opacity:0;text-shadow:0 0 60px var(--pc,#fff)}
@@ -603,7 +603,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.4.3';
+const APP_VERSION='3.4.5';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -859,7 +859,9 @@ async function poll(){
         if(last.t>userUntil&&Tm-lastUser>LEARN_QUIET&&isMixPair(prev,t)){const r=MX.add(prev.id,t.id,switchAt);if(r==='changed')toast('Your mix into "'+t.name+'" changed. Transition marker updated')}
       }
     }
-    S.device=s.device;lastDev=s.device.id||lastDev;S.playing=!!s.is_playing;S.ctx=s.context;S.shuffle=!!s.shuffle_state;S.repeat=s.repeat_state||'off';
+    S.device=s.device;lastDev=s.device.id||lastDev;S.ctx=s.context;
+    if(scrubbing){updateMixer();return} /* the record is in your hand: keep the timeline where your hand put it */
+    S.playing=!!s.is_playing;S.shuffle=!!s.shuffle_state;S.repeat=s.repeat_state||'off';
     S.prog=s.progress_ms||0;S.dur=t?.duration_ms||0;S.at=Tm;S.track=t;
     last=t?{id:t.id,prog:S.prog,t:Tm,playing:S.playing}:null;
     if(t&&t.id!==prev?.id)onTrackChange(t,prev,switchAt);
@@ -1137,14 +1139,14 @@ function frame(){
    timeline follows your hand (1 turn = 1.8s, like a record at 33), and it plays on from
    the new spot when you let go. A scratch sound follows your hand on top. */
 function initScratch(d){
-  let lastA=0,lastT=0,pid=null,total=0,wasLive=false,held=false,holdPos=0,startPlaying=false,pauseP=null;
+  let lastA=0,lastT=0,pid=null,total=0,wasLive=false,held=false,holdPos=0,startPlaying=false,pauseP=null,gen=0;
   const ang=e=>{const r=d.plat.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
   const clampPos=x=>Math.max(0,Math.min(seekMax(),x));
   d.plat.addEventListener('pointerdown',e=>{
     if(!d.track)return;
     if(matchMedia('(max-width:699px)').matches&&d.s!==live&&!(tail&&tail.s===d.s))return;
     pid=e.pointerId;try{d.plat.setPointerCapture(pid)}catch(err){}
-    lastA=ang(e);lastT=now();total=0;held=false;
+    lastA=ang(e);lastT=now();total=0;held=false;scrubbing=false;gen=++scrubGen;
     wasLive=d.s===live&&!tail&&!!S.track;startPlaying=S.playing;holdPos=curPos();
     d.scr=OPT.scrSnd?scratchStart():{};
   });
@@ -1155,7 +1157,7 @@ function initScratch(d){
     if(d.scr.f)scratchMove(d.scr,da/Math.max(8,t-lastT));
     if(wasLive&&OPT.scrub){
       if(!held&&startPlaying&&Math.abs(total)>12){
-        held=true;holdPos=curPos();userAct(20000);
+        held=true;scrubbing=true;holdPos=curPos();userAct(20000);
         S.prog=holdPos;S.playing=false;S.at=now();updateMixer();
         pauseP=api('/me/player/pause',{method:'PUT',force:true}).catch(()=>{});
       }
@@ -1169,14 +1171,16 @@ function initScratch(d){
     if(e.pointerId!==pid)return;pid=null;
     if(d.scr){if(d.scr.f)scratchEnd(d.scr);d.scr=null}
     d.tip.classList.remove('on');
-    if(!wasLive||!OPT.scrub||Math.abs(total)<=12)return;
+    if(held){scrubbing=false} /* after a hold, always play again, even if you turned it back to where you started */
+    else if(!wasLive||!OPT.scrub||Math.abs(total)<=12)return;
     const to=clampPos(holdPos+Math.round(total/360*1800));
     if(held){
       userAct();S.prog=to;S.at=now();
       const pp=pauseP;pauseP=null;
       (async()=>{
         await pp; /* the pause must land before we play, or it can arrive last and leave the song stopped */
-        await resumeAt(Math.round(to));
+        if(gen!==scrubGen)return; /* you grabbed the record again: that grab takes over */
+        await resumeAt(Math.round(to),gen);
         poll();
       })();
     }else seekTo(to);
@@ -1187,14 +1191,18 @@ function initScratch(d){
 /* Resume at a spot, reliably. After a pause, iPhone/iPad Spotify can stop counting as the "active"
    device, so a plain play gets refused. Steps: seek + play on that device by name, check;
    re-select the device with play on, check; replay the exact song at the exact spot, check. */
-async function resumeAt(pos){
+let scrubGen=0,scrubbing=false;
+async function resumeAt(pos,gen){
+  const stale=()=>gen!=null&&(gen!==scrubGen||scrubbing);
   const dev=S.device?.id||lastDev,q=dev?'?device_id='+encodeURIComponent(dev):'';
   const playing=async()=>{await wait(900);const st=await api('/me/player',{force:true}).catch(()=>null);return !!st?.is_playing};
   try{await api('/me/player/seek?position_ms='+pos+(dev?'&device_id='+encodeURIComponent(dev):''),{method:'PUT',force:true})}catch(e){}
   try{await api('/me/player/play'+q,{method:'PUT',force:true})}catch(e){}
   if(await playing())return hideWake(),true;
+  if(stale())return false;
   if(dev){try{await api('/me/player',{method:'PUT',body:JSON.stringify({device_ids:[dev],play:true}),force:true})}catch(e){}
     if(await playing()){try{await api('/me/player/seek?position_ms='+pos+'&device_id='+encodeURIComponent(dev),{method:'PUT',force:true})}catch(e){}return hideWake(),true}}
+  if(stale())return false;
   const exact=S.track?(S.ctx?.uri?{context_uri:S.ctx.uri,offset:{uri:S.track.uri},position_ms:pos}:{uris:[S.track.uri],position_ms:pos}):null;
   if(exact){try{await api('/me/player/play'+q,{method:'PUT',body:JSON.stringify(exact),force:true})}catch(e){}if(await playing())return hideWake(),true}
   showWake();return false;
@@ -1288,7 +1296,7 @@ function ac(){
     const n=sr*2;noiseBuf=AC.createBuffer(1,n,sr);const ch=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;
     loadSamples();
   }
-  if(AC.state==='suspended')AC.resume();
+  if(AC.state!=='running'){try{AC.resume()}catch(e){}}
   return AC;
 }
 function loadSamples(){
@@ -1372,7 +1380,8 @@ function fire(i){
 }
 $('#pads').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-i]');if(b)fire(+b.dataset.i)});
 $('#pads').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.i!=null){e.preventDefault();fire(+e.target.dataset.i)}});
-document.addEventListener('pointerdown',()=>{ac()},{once:true,capture:true});
+document.addEventListener('pointerdown',()=>{ac()},{capture:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running'){try{AC.resume()}catch(e){}}});
 /* hand scratch: a real choir "aah" follows your finger, forwards or backwards */
 function scratchStart(){
   if(!ac()||!SB.choir)return{};
@@ -1767,14 +1776,14 @@ $('#pAnimB').addEventListener('click',()=>{const i=(MIXANIM.indexOf(OPT.manim||'
 let mixRun=0;
 function runMixAnim(oldSrc,newTrack,ms){
   const box=$('#artbox'),art=$('#pArt'),tok=++mixRun;
-  box.querySelectorAll('.ghost').forEach(g=>g.remove());$('#pMelt').hidden=true;
+  box.querySelectorAll('.mixghost').forEach(g=>g.remove());$('#pMelt').hidden=true;
   let kind=OPT.manim||'melt';if(kind==='random')kind=MIXANIM[Math.floor(Math.random()*5)];
   const banner=$('#pMixing');banner.textContent='MIXING INTO: '+String(newTrack.name).toUpperCase();banner.hidden=false;
   const dur=Math.max(1400,Math.min(ms,12000)),done=()=>{if(tok===mixRun){banner.hidden=true;$('#pMelt').hidden=true}};
   setTimeout(done,dur+300);
   if(REDUCED||!oldSrc||!art.animate)return;
   if(kind==='crossfade'||kind==='slide'||kind==='vinyl'){
-    const g=document.createElement('img');g.className='ghost';g.src=oldSrc;g.alt='';box.appendChild(g);
+    const g=document.createElement('img');g.className='mixghost';g.src=oldSrc;g.alt='';box.appendChild(g);
     const A={crossfade:[[{opacity:1},{opacity:0}],null],
       slide:[[{transform:'translateX(0)',opacity:1},{transform:'translateX(-115%)',opacity:.6}],[{transform:'translateX(115%)'},{transform:'translateX(0)'}]],
       vinyl:[[{transform:'rotate(0) scale(1)',opacity:1},{transform:'translate(-60%,30%) rotate(-200deg) scale(.4)',opacity:0}],[{transform:'translateY(-120%) rotate(30deg)'},{transform:'translateY(4%) rotate(-3deg)',offset:.8},{transform:'translateY(0) rotate(0)'}]]}[kind];
@@ -1991,10 +2000,11 @@ setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
   updateMixer();renderList();await poll();schedulePoll();
   requestAnimationFrame(frame);
   setTimeout(checkUpdate,2500);
+  setTimeout(()=>{try{ac()}catch(e){}},300); /* load the FX and scratch sounds right away */
   const rs=J.get('dk_resume',null);LS.del('dk_resume');if(rs&&rs.party&&Date.now()-rs.at<120000)openParty();
   initRequests();
 })();
-window.__decks={autoBpm,getLyrics,refreshQueue,isMixPair,checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
+window.__decks={get audio(){return {state:AC?.state,choir:!!SB.choir,scratch:!!SB.scratch}},autoBpm,getLyrics,refreshQueue,isMixPair,checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
 }
 </script>
 </body>
