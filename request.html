@@ -54,7 +54,7 @@ const params=new URLSearchParams(location.search);
 const topic=params.get('t')||'',jam=params.get('jam')||'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const COOLDOWN=90000;
+const COOLDOWN=(()=>{const c=+new URLSearchParams(location.search).get('cd');return Number.isFinite(c)&&new URLSearchParams(location.search).has('cd')?Math.max(0,Math.min(600,c))*1000:90000})();
 function say(t,ok){const m=$('#msg');m.textContent=t;m.className='msg'+(ok?' ok':'');m.hidden=false}
 if(/^https:\/\/[^\s]*spotify[^\s]*$/i.test(jam)){$('#jam').href=jam;$('#jam').hidden=false}
 if(!/^decks-[a-z0-9]{6,40}$/.test(topic))say('This request link looks incomplete. Ask the DJ to show the code again.');

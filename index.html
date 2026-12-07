@@ -117,6 +117,13 @@ svg.i{width:22px;height:22px;fill:currentColor;display:block;flex:none}
 .dot{width:8px;height:8px;border-radius:50%;background:#555;flex:none}
 .on .dot,.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
 .logo{flex:none}.devchip{flex:0 1 auto;min-width:0}
+/* iPad Home Screen app: keep clear of the window buttons (Liquid Glass dots) in the top-left and the resize corner */
+@media (display-mode:standalone) and (min-width:700px){
+  .top{padding-top:34px;padding-left:max(14px,env(safe-area-inset-left))}
+  .sheet{padding-top:calc(env(safe-area-inset-top) + 30px)}
+  .ptop,#pX{top:calc(env(safe-area-inset-top) + 40px)!important}
+  body{padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
+}
 @media(max-width:520px){.top{padding:10px;gap:6px;flex-wrap:wrap}.logo{font-size:20px}.devchip{max-width:none;flex:1 1 auto;justify-content:flex-start}.top>.ib,#crateB{flex:1 1 0}#crateB{order:3}.top>.ib{order:4}#fsB{display:none!important}.devchip{order:2}.logo{order:1}}
 </style>
 <header class="top">
@@ -174,6 +181,7 @@ svg.i{width:22px;height:22px;fill:currentColor;display:block;flex:none}
 .strobe{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(var(--strobe) 0 1.1deg,transparent 1.1deg 4deg);-webkit-mask:radial-gradient(circle closest-side,transparent 93%,#000 94% 98%,transparent 99%);mask:radial-gradient(circle closest-side,transparent 93%,#000 94% 98%,transparent 99%);opacity:.75}
 .slot{position:absolute;inset:11.3%;z-index:2}
 .rec{position:absolute;inset:0;border-radius:50%;background:var(--rec);box-shadow:0 0 0 2px #050506,0 6px 14px #0009;will-change:transform}
+.lbl img,.plat img{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none}
 .lbl{position:absolute;inset:32%;border-radius:50%;overflow:hidden;background:var(--c);box-shadow:0 0 0 2px #000}
 .lbl::after{content:"";position:absolute;left:calc(50% - 2px);top:5%;width:4px;height:18%;border-radius:2px;background:#fffb}
 .lbl img{width:100%;height:100%;object-fit:cover;display:block}
@@ -345,6 +353,7 @@ svg.i{width:22px;height:22px;fill:currentColor;display:block;flex:none}
 .tabs button{min-height:38px;font-weight:700}
 .tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tabs .sum{font-size:13px;color:var(--dim);margin-left:6px;flex:1}
+@media(max-width:520px){.tabs>#tabSet,.tabs>#tabQ,.tabs>#tabHist,.tabs>#planB{flex:1 1 0;min-width:0;padding:0 6px;font-size:14px}.tabs .sum{flex-basis:100%;margin:4px 0 0}}
 .setl ol,.sheet ul{list-style:none;margin:0;padding:0}
 .row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;cursor:pointer;min-height:58px;width:100%;text-align:left;background:none;border:0;color:inherit;text-decoration:none;box-shadow:none;justify-content:flex-start}
 .row:hover,.row:active{background:color-mix(in srgb,var(--ink) 7%,transparent)}
@@ -367,7 +376,7 @@ svg.i{width:22px;height:22px;fill:currentColor;display:block;flex:none}
 .smaplegend{font-size:12px;color:var(--dim);margin:-6px 6px 10px}
 </style>
 <section class="setl">
-  <div class="tabs"><button id="tabSet" class="on">Setlist</button><button id="tabHist">History</button><button id="planB">Planner</button><span class="sum" id="setSum"></span><button id="histCard" hidden>Set card</button><button id="histCopy" hidden>Copy tracklist</button><button id="histClear" hidden>Clear</button></div>
+  <div class="tabs"><button id="tabSet" class="on">Setlist</button><button id="tabQ">Queue</button><button id="tabHist">History</button><button id="planB">Planner</button><span class="sum" id="setSum"></span><button id="histCard" hidden>Set card</button><button id="histCopy" hidden>Copy tracklist</button><button id="histClear" hidden>Clear</button></div>
   <div class="smap" id="smap" aria-label="Set map: your whole set, with learned transitions marked"></div>
   <ol id="setL"><li class="empty-msg">No playlist loaded yet.</li></ol>
 </section>
@@ -464,6 +473,10 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
     <div class="who" id="who" hidden></div>
     <button id="go" class="pri">Sign in with Spotify</button>
     <button id="out" class="ghost">Log out on this device</button>
+    <h3>Status check</h3>
+    <p>Tests each part of Decks so you can see what's working.</p>
+    <ul id="statL" style="list-style:none;padding:0;margin:0"></ul>
+    <button id="statB" class="ghost">Run status check</button>
     <details>
       <summary>Advanced: use a different Spotify developer app</summary>
       <p>Only needed if you make a new app on the Spotify dashboard. Its Redirect URI must be:</p>
@@ -494,7 +507,11 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
 .prow{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-variant-numeric:tabular-nums;opacity:.85}
 #pNext{margin-top:28px;font-size:16px;opacity:.7}
 .ptop{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;z-index:2;display:flex;gap:8px}
-.ptop button{background:#0008;color:#fff;border-color:#fff3;min-height:40px;font-size:14px}
+.ptop button{background:#0009;color:#fff;border-color:#fff3;min-height:44px;font-size:14px}
+#pGear{width:44px;padding:0}
+.pmenu{display:flex;flex-direction:column;gap:6px;background:#000b;border:1px solid #fff2;border-radius:12px;padding:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.pmenu button{justify-content:flex-start;width:200px}
+.ptop{align-items:flex-start}
 #pFx{position:absolute;inset:0;width:100%;height:100%}
 #pLyr{margin:-8px 0 26px}
 #pLyr[hidden]{display:none}
@@ -518,7 +535,7 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
 #cardS .box{text-align:center}
 #cardImg{max-width:100%;max-height:62vh;border-radius:14px;box-shadow:0 20px 50px #0008}
 </style>
-<div id="party" hidden role="dialog" aria-label="Party screen"><img id="pBg" alt=""><canvas id="pFx" aria-hidden="true"></canvas><div class="ptop"><button id="pMode">Visuals: Album</button><button id="pLyrB">Lyrics: On</button><button id="pAnimB">Mix: Melt</button><button id="pWrong" title="Hide lyrics for this song">Wrong lyrics</button></div><button id="pX">Exit</button>
+<div id="party" hidden role="dialog" aria-label="Party screen"><img id="pBg" alt=""><canvas id="pFx" aria-hidden="true"></canvas><div class="ptop"><button id="pGear" aria-label="Party screen settings" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1L11 21h4l.4-2.9a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><div class="pmenu" id="pMenu" hidden><button id="pMode">Visuals: Album</button><button id="pLyrB">Lyrics: On</button><button id="pAnimB">Mix: Melt</button><button id="pWrong" title="Hide lyrics for this song">Wrong lyrics</button></div></div><button id="pX">Exit</button>
   <div id="pQr" hidden><figure id="pqReq"><div class="qr" id="qrReqP"></div>Request a song</figure><figure id="pqJam" hidden><div class="qr" id="qrJamP"></div>Join the Jam</figure></div>
   <div id="pFlash"></div><div id="pCount" aria-live="off"></div>
   <div class="pwrap"><div class="artbox" id="artbox"><img id="pArt" alt=""><canvas id="pMelt" hidden></canvas><div id="pMixing" hidden></div></div><div class="ptx"><div id="pPhr"></div><h1 id="pT">Nothing playing</h1><p id="pA"></p>
@@ -551,6 +568,7 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
   <div class="sh"><b>Requests &amp; Jam</b><button id="rqX">Close</button></div>
   <div class="box">
     <label class="opt"><span>Take song requests<small>Friends scan the code, search a song and send it to you. Nothing plays until you tap Cue</small></span><input type="checkbox" id="rqOn"></label>
+    <label class="opt"><span>Wait between requests<small>How long each guest's phone waits before sending another song. Changes the code, so show the new one</small></span><select id="rqCd"><option value="0">No wait</option><option value="15">15 sec</option><option value="30">30 sec</option><option value="60">1 min</option><option value="90">90 sec</option><option value="180">3 min</option></select></label>
     <div class="qrs" id="rqCodes" hidden>
       <figure><div class="qr" id="qrReq"></div><figcaption>Scan to request a song</figcaption></figure>
       <figure id="jamFig" hidden><div class="qr" id="qrJam"></div><figcaption>Scan to join the Spotify Jam</figcaption></figure>
@@ -589,6 +607,8 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
 </div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="undo" hidden><span>Jumped</span><button id="undoB">Undo</button></div>
+<style>#undo{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:41;display:flex;align-items:center;gap:10px;background:#1d1e22;color:#f3f3f5;border:1px solid #3a3b42;border-radius:10px;padding:6px 6px 6px 14px;box-shadow:0 10px 30px #000a;font-size:14px}#undo button{min-height:38px;background:#f3f3f5;color:#0a0a0c;border:0;font-weight:700}</style>
 
 <script>
 {
@@ -603,7 +623,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.4.5';
+const APP_VERSION='3.5';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -623,14 +643,14 @@ const ICON_PAUSE='<svg class="i" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3800)}
 
 /* ================= Options ================= */
-const OPT=Object.assign({skin:'studio',fx:true,meter:true,scrub:true,scrSnd:true,wake:true,offset:0,quant:true,lights:true,autoBpm:true,req:false,pmode:'album',lyrics:true,lyrOff:0,manim:'melt'},J.get('dk_opt',{}));
+const OPT=Object.assign({skin:'studio',fx:true,meter:true,scrub:true,scrSnd:true,wake:true,offset:0,quant:true,lights:true,autoBpm:true,req:false,pmode:'album',lyrics:true,lyrOff:0,manim:'melt',reqCd:90},J.get('dk_opt',{}));
 const saveOpt=()=>J.set('dk_opt',OPT);
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ================= State ================= */
 const S={playing:false,track:null,prog:0,dur:0,at:0,device:null,ctx:null,shuffle:false,repeat:'off'};
 let pl={id:null,uri:null,name:'',tracks:[]};
-let lastDev=null,live='a',tail=null,last=null,userUntil=0,lastUser=-1e9,backoff=0,polling=false,pollTimer=0,pendingPlay=null;
+let lastJumpTo=0,lastJump=-1e9,trackSince=0,mixNow=null,lastDev=null,live='a',tail=null,last=null,userUntil=0,lastUser=-1e9,backoff=0,polling=false,pollTimer=0,pendingPlay=null;
 const other=()=>live==='a'?'b':'a';
 const userAct=(ms=6000)=>{lastUser=now();userUntil=Math.max(userUntil,now()+ms)};
 const curPos=()=>S.track?Math.min(S.dur,S.prog+(S.playing?now()-S.at:0)):0;
@@ -697,13 +717,14 @@ const MX={
     return mxCache[k]=v;
   },
   /* returns 'new', 'same', 'odd' (one-off, held back) or 'changed' (recalibrated) */
-  add(a,b,ms){
+  add(a,b,ms,trusted){
     ms=Math.round(ms);const key=a+'>'+b;let s=MX.samples(a,b),res;
     if(!s.length){s=[ms];res='new'}
     else{
       const m=median(s),odd=J.get('dk_mxo:'+key,null);
       if(Math.abs(ms-m)<=CHANGE_MS){s.push(ms);res='same';LS.del('dk_mxo:'+key)}
       else if(odd!=null&&Math.abs(odd-ms)<=CHANGE_MS){s=[odd,ms];res='changed';LS.del('dk_mxo:'+key)}
+      else if(trusted){s=[ms];res='changed';LS.del('dk_mxo:'+key)}
       else{J.set('dk_mxo:'+key,ms);return 'odd'}
     }
     while(s.length>5)s.shift();
@@ -719,13 +740,13 @@ function mixInfo(t,next){
   return{mix:Math.max(t.duration_ms*0.5,t.duration_ms-UNKNOWN_ZONE),known:false};
 }
 const liveMix=()=>mixInfo(S.track,tail?D.pending:D[other()].track);
-const seekMax=()=>{const m=liveMix();return m.known?Math.max(0,m.mix-SAFE):m.mix};
+const seekMax=()=>{const m=liveMix();return m.known?Math.max(0,m.mix-Math.max(SAFE,mixLead()-MIX_LEAD+SAFE)):m.mix};
 
 /* ================= Decks ================= */
 const deckHTML=s=>`<div class="dh"><span class="badge">${s.toUpperCase()}</span><div class="meta"><b class="t">Empty deck</b><span class="ar">Load a playlist from the crate</span></div><span class="dcount"></span><span class="phr"></span><span class="bpm"></span><span class="st">EMPTY</span></div>
 <div class="plat"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
 <div class="platter"><div class="strobe"></div></div>
-<div class="slot"><div class="rec"><div class="lbl"><img alt=""></div></div></div>
+<div class="slot"><div class="rec"><div class="lbl"><img alt="" draggable="false"></div></div></div>
 <div class="gloss"></div><div class="pring"></div><i class="pin"></i><i class="lamp"></i>
 <svg class="arm" viewBox="0 0 100 100" aria-hidden="true"><circle cx="93" cy="74" r="2.6" class="rest"/><line x1="86" y1="14" x2="89.5" y2="5.5" class="cw"/><circle cx="86" cy="14" r="8.5" class="ring"/><circle cx="86" cy="14" r="6.5" class="base"/><line x1="86" y1="14" x2="63.5" y2="70" class="rod"/><rect x="59" y="66" width="9" height="9.5" rx="1.6" class="head" transform="rotate(-21.9 63.5 70.5)"/><circle cx="86" cy="14" r="2.6" class="cap"/></svg>
 <div class="scrubtip"></div></div>
@@ -749,7 +770,13 @@ for(const s of ['a','b']){
   const q=c=>el.querySelector(c);
   const d=D[s]={s,el,dc:q('.dcount'),phr:q('.phr'),t:q('.t'),ar:q('.ar'),st:q('.st'),bpm:q('.bpm'),img:q('img'),cv:q('canvas'),elp:q('.el'),rm:q('.rm'),zn:q('.zn'),arm:q('.arm'),platter:q('.platter'),rec:q('.rec'),slot:q('.slot'),plat:q('.plat'),tip:q('.scrubtip'),
     bars:[],col:s==='a'?'#ff5a1f':'#22c7ff',track:null,ang:Math.random()*360,speed:0,rpm:33.33,scr:null,armA:REST,swapTok:0,swapping:false,taps:[]};
-  d.cv.addEventListener('click',e=>{if(s===live&&S.track&&!tail)seekFrac(e);else if(s===live&&tail)toast('Wait for the transition to finish')});
+  /* timeline: tap or drag along it; a marker and time follow your finger, and it jumps when you let go */
+  {let pid=null;
+   const frac=e=>{const r=d.cv.getBoundingClientRect();return Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))};
+   d.cv.addEventListener('pointerdown',e=>{if(s!==live||!S.track)return;if(tail){toast('Wait for the transition to finish');return}pid=e.pointerId;try{d.cv.setPointerCapture(pid)}catch(err){}d.preview=frac(e)});
+   d.cv.addEventListener('pointermove',e=>{if(e.pointerId===pid)d.preview=frac(e)});
+   const end=(e,go)=>{if(e.pointerId!==pid)return;pid=null;const f=d.preview;d.preview=null;if(go&&f!=null&&S.track){markUndo();seekTo(f*S.dur)}};
+   d.cv.addEventListener('pointerup',e=>end(e,true));d.cv.addEventListener('pointercancel',e=>end(e,false));}
   q('.ss').addEventListener('click',togglePlay);
   el.querySelectorAll('.spd button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();d.rpm=b.dataset.r==='45'?45:33.33;el.querySelectorAll('.spd button').forEach(x=>x.classList.toggle('on',x===b))}));
   q('.mixbtn').addEventListener('click',e=>{e.stopPropagation();mixIn()});
@@ -791,6 +818,14 @@ function drawWave(d,f,zone){
   for(let i=0;i<n;i++){const bh=d.bars[i]*(h-10);x.fillStyle=(i+.5)/n<=f?d.col:wv;x.fillRect(i*bw+.75,(h-bh)/2,Math.max(1,bw-1.5),bh)}
   if(zone){const zx=Math.max(0,Math.min(1,zone.from))*w;x.fillStyle=zc;x.fillRect(zx-1,0,2,h);x.beginPath();x.moveTo(zx-6,0);x.lineTo(zx+6,0);x.lineTo(zx,8);x.closePath();x.fill()}
   if(f>0){const px=Math.min(w-1,f*w);x.fillStyle=getComputedStyle(d.el).color;x.fillRect(px-1,0,2,h)}
+  if(d.preview!=null&&S.dur){
+    /* where you'd land, clamped to stay before the transition */
+    const lim=seekMax()/S.dur,pf=Math.min(d.preview,lim),px=pf*w,blocked=d.preview>lim;
+    x.fillStyle=blocked?'#ffb020':'#fff';x.fillRect(px-1.5,0,3,h);
+    const label=fmt(pf*S.dur)+(blocked?' (max)':'');x.font='600 12px '+getComputedStyle(document.body).fontFamily;
+    const tw=x.measureText(label).width+12,lx=Math.max(2,Math.min(w-tw-2,px-tw/2));
+    x.fillStyle='#000c';x.fillRect(lx,2,tw,18);x.fillStyle=blocked?'#ffb020':'#fff';x.fillText(label,lx+6,15);
+  }
 }
 const setArm=(d,a)=>{if(Math.abs(a-d.armA)>.05){d.armA=a;d.arm.style.transform=`rotate(${a}deg)`}};
 const setImg=(d,t)=>{const im=(t?.album?.images||[])[0]?.url;if(im){if(d.img.getAttribute('src')!==im)d.img.src=im}else d.img.removeAttribute('src')};
@@ -856,7 +891,19 @@ async function poll(){
       if(est>prev.duration_ms*0.3&&est<prev.duration_ms+3000){
         switchAt=Math.min(est,prev.duration_ms);
         /* Learn only from hand-overs nobody touched: no seek, skip or crossfader move in the 10s before */
-        if(last.t>userUntil&&Tm-lastUser>LEARN_QUIET&&isMixPair(prev,t)){const r=MX.add(prev.id,t.id,switchAt);if(r==='changed')toast('Your mix into "'+t.name+'" changed. Transition marker updated')}
+        const key=prev.id+'>'+t.id,inAt=Math.max(0,(s.progress_ms||0)-(Tm-last.t)/2);
+        const clean=last.t>userUntil&&Tm-lastUser>LEARN_QUIET&&(lastJump<trackSince||!MX.has(prev.id,t.id)||switchAt-lastJumpTo>=(J.get('dk_mxin:'+key,null)!=null?J.get('dk_mxin:'+key,0)+4000:45000))&&isMixPair(prev,t);
+        if(clean){
+          /* played straight through: this is the truth, so a disagreeing marker is replaced right away */
+          const r=MX.add(prev.id,t.id,switchAt,true);J.set('dk_mxin:'+key,Math.round(inAt));LS.del('dk_mxl:'+key);
+          if(r==='changed')toast('Your mix into "'+t.name+'" was off. Fixed it from this play-through');
+        }else if(mixNow&&mixNow.key===key&&Tm-mixNow.at<120000){
+          /* after Mix now: if the incoming song came in late (the mix got skipped), land earlier next time */
+          const want=J.get('dk_mxin:'+key,null),exp=mixNow.mix;
+          const skipped=(want!=null&&inAt<want-3000)||switchAt<exp-CHANGE_MS||switchAt>exp+CHANGE_MS;
+          if(skipped){const l=Math.min(45000,(+LS.get('dk_mxl:'+key)||0)+10000);LS.set('dk_mxl:'+key,String(l));toast('That mix got cut short. Next time Mix now lands earlier')}
+        }
+        mixNow=null;
       }
     }
     S.device=s.device;lastDev=s.device.id||lastDev;S.ctx=s.context;
@@ -864,7 +911,7 @@ async function poll(){
     S.playing=!!s.is_playing;S.shuffle=!!s.shuffle_state;S.repeat=s.repeat_state||'off';
     S.prog=s.progress_ms||0;S.dur=t?.duration_ms||0;S.at=Tm;S.track=t;
     last=t?{id:t.id,prog:S.prog,t:Tm,playing:S.playing}:null;
-    if(t&&t.id!==prev?.id)onTrackChange(t,prev,switchAt);
+    if(t&&t.id!==prev?.id){trackSince=Tm;onTrackChange(t,prev,switchAt)}
     if(S.playing)hideWake();
     updateMixer();
   }catch(e){
@@ -879,6 +926,7 @@ function schedulePoll(){
   pollTimer=setTimeout(async()=>{if(!document.hidden)await poll();schedulePoll()},ms);
 }
 async function onTrackChange(t,prev,switchAt){
+  cancelTail();
   const oldSide=live;
   if(prev){
     live=other();
@@ -897,7 +945,8 @@ async function onTrackChange(t,prev,switchAt){
   if(S.track?.id!==t.id)return;
   D.pending=nx;
   if(!tail||tail.s!==other())loadDeck(other(),nx,'cued');
-  if(!inPlaylist()||likedCtx())refreshQueue();
+  if(tab==='queue'||!inPlaylist()||likedCtx())refreshQueue(true);
+  if(!S.ctx||!['playlist','album'].includes(S.ctx.type)||likedCtx()){if(tab==='set'&&!autoQ){autoQ=true;setTab('queue')}}else if(autoQ){autoQ=false;if(tab==='queue')setTab('set')}
   renderList();
 }
 function endTail(){
@@ -905,6 +954,8 @@ function endTail(){
   loadDeck(s,D.pending||null,'cued');D.pending=null;
   xfTo(live);updateMixer();renderList();
 }
+/* Stop the outgoing record right away (you jumped, skipped or switched device mid-transition) */
+function cancelTail(){if(tail)endTail()}
 async function ensureCtx(){
   const c=S.ctx;
   if(!c?.uri||c.uri===pl.uri)return;
@@ -942,34 +993,52 @@ async function nextTrack(t){
   try{const q=await api('/me/player/queue');return(q?.queue||[]).find(x=>x&&x.type==='track')||null}catch(e){return null}
 }
 
+/* ================= Undo (accidental taps on the timeline or setlist) ================= */
+let undoState=null,undoT=0;
+function markUndo(){
+  if(!S.track)return;undoState={track:S.track,ctx:S.ctx?.uri,pos:Math.round(curPos()),at:Date.now()};
+  const u=$('#undo');u.hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>{u.hidden=true},10000);
+}
+$('#undoB').addEventListener('click',async()=>{
+  const u=undoState;$('#undo').hidden=true;if(!u||Date.now()-u.at>12000)return;undoState=null;cancelTail();userAct();
+  if(S.track?.id===u.track.id)seekTo(u.pos);
+  else await play(u.ctx?{context_uri:u.ctx,offset:{uri:u.track.uri},position_ms:u.pos}:{uris:[u.track.uri],position_ms:u.pos});
+});
+
 /* ================= Seeking that never skips a transition ================= */
 async function seekTo(ms,quiet){
   if(!S.track)return;
   if(tail){toast('Wait for the transition to finish');return}
   const max=seekMax();let t=Math.max(0,Math.round(ms));
   if(t>max){t=Math.round(max);if(!quiet)toast(liveMix().known?'Stopped just before the transition so your mix still plays':'Stopped before the last minute so this transition can play and be learned')}
-  userAct();S.prog=t;S.at=now();
+  userAct();lastJump=now();lastJumpTo=t;S.prog=t;S.at=now();
   const t0=now();try{await api('/me/player/seek?position_ms='+t,{method:'PUT'});seekLat.push(now()-t0);if(seekLat.length>5)seekLat.shift()}catch(e){toast(e.message)}
   setTimeout(poll,700);
 }
-function seekFrac(e){const r=e.currentTarget.getBoundingClientRect();const f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));seekTo(f*S.dur)}
+
 let seekLat=[];
 const latEst=()=>seekLat.length?median(seekLat):350;
 /* Mix next: with a BPM, jump forward by whole bars (so the beat never stumbles) and land
    8 bars before the saved transition, so the phrase rolls straight into it. The time
    Spotify takes to act on a jump is measured and allowed for. */
+function mixLead(){
+  const nx=tail?D.pending:D[other()].track;if(!S.track||!nx)return MIX_LEAD;
+  const key=S.track.id+'>'+nx.id,inA=+J.get('dk_mxin:'+key,0)||0,extra=+LS.get('dk_mxl:'+key)||0;
+  return Math.min(60000,Math.max(MIX_LEAD,inA+6000)+extra);
+}
 async function mixIn(){
   if(!S.track||tail){xfTo(live);return}
-  const m=liveMix();let target=m.known?Math.max(0,m.mix-MIX_LEAD):m.mix;
+  const m=liveMix(),lead=mixLead();let target=m.known?Math.max(0,m.mix-lead):m.mix;
   const bi=liveBeat();
   if(bi){
     const p=curPos()+latEst();let landing=null;
-    if(m.known){for(const N of[8,4,2]){const k=Math.floor((m.mix-N*bi.bar-p)/bi.bar);if(k>=1){landing=p+k*bi.bar;break}}}
+    if(m.known){const N0=Math.max(8,Math.ceil(lead/bi.bar));for(const N of[N0,8,4,2]){if(N!==N0&&N*bi.bar<lead-4000)continue;const k=Math.floor((m.mix-N*bi.bar-p)/bi.bar);if(k>=1){landing=p+k*bi.bar;break}}}
     else{const k=Math.floor((seekMax()-p)/bi.bar);if(k>=1)landing=p+k*bi.bar}
     if(landing!=null&&landing<=seekMax()+1)target=landing;
   }
   if(curPos()>=target-500){toast(m.known?'The transition is about to start':'Already in the last minute. Let it play to learn this transition');xfTo(live);return}
   toast(m.known?'Cueing up the transition into deck '+other().toUpperCase():'First time on this transition: jumping to the last minute so it can be learned');
+  const nx=D[other()].track;if(m.known&&nx)mixNow={key:S.track.id+'>'+nx.id,at:now(),mix:m.mix+OPT.offset*1000};
   await seekTo(target,true);xfTo(live);
 }
 
@@ -1008,6 +1077,7 @@ function updateMixer(){
   $('#now').innerHTML=pl.name&&S.ctx?.uri===pl.uri?`Set: <b>${esc(pl.name)}</b>`:(S.track?'Playing from Spotify':'Open the crate to load a playlist');
 }
 async function play(body){
+  lastJump=now();lastJumpTo=body?.position_ms||0;
   if(!loggedIn())return showSetup();
   let dev=S.device?.id||null;pendingPlay=body||{};
   if(!S.device){
@@ -1054,7 +1124,7 @@ async function togglePlay(e){
 }
 $('#pp').addEventListener('click',togglePlay);
 $('#next').addEventListener('click',()=>{if(loggedIn())mixIn()});
-$('#prev').addEventListener('click',async()=>{if(!loggedIn())return;userAct();tail=null;try{await api('/me/player/previous',{method:'POST'});setTimeout(poll,700)}catch(e){toast(e.message)}});
+$('#prev').addEventListener('click',async()=>{if(!loggedIn())return;userAct();cancelTail();try{await api('/me/player/previous',{method:'POST'});setTimeout(poll,700)}catch(e){toast(e.message)}});
 $('#shufB').addEventListener('click',()=>setShuffle(!S.shuffle));
 $('#shufOff').addEventListener('click',()=>setShuffle(false));
 async function setShuffle(v){if(!loggedIn())return;try{await api('/me/player/shuffle?state='+v,{method:'PUT'});S.shuffle=v;updateMixer();setTimeout(poll,700)}catch(e){toast(e.message)}}
@@ -1074,7 +1144,7 @@ async function listDevices(){
 }
 $('#dL').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-id]');if(!b||b.disabled)return;
-  userAct();tail=null;
+  userAct();cancelTail();
   try{
     if(pendingPlay){const body=pendingPlay;pendingPlay=null;await startPlayback(b.dataset.id,body)}
     else await api('/me/player',{method:'PUT',body:JSON.stringify({device_ids:[b.dataset.id],play:true}),force:true});
@@ -1142,13 +1212,14 @@ function initScratch(d){
   let lastA=0,lastT=0,pid=null,total=0,wasLive=false,held=false,holdPos=0,startPlaying=false,pauseP=null,gen=0;
   const ang=e=>{const r=d.plat.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
   const clampPos=x=>Math.max(0,Math.min(seekMax(),x));
+  d.plat.addEventListener('dragstart',e=>e.preventDefault());
   d.plat.addEventListener('pointerdown',e=>{
-    if(!d.track)return;
+    if(!d.track)return;e.preventDefault();
     if(matchMedia('(max-width:699px)').matches&&d.s!==live&&!(tail&&tail.s===d.s))return;
     pid=e.pointerId;try{d.plat.setPointerCapture(pid)}catch(err){}
     lastA=ang(e);lastT=now();total=0;held=false;scrubbing=false;gen=++scrubGen;
     wasLive=d.s===live&&!tail&&!!S.track;startPlaying=S.playing;holdPos=curPos();
-    d.scr=OPT.scrSnd?scratchStart():{};
+    d.scr=(OPT.scrSnd&&scratchStart())||{}; /* no sound ready? the record still scrubs */
   });
   d.plat.addEventListener('pointermove',e=>{
     if(e.pointerId!==pid||!d.scr)return;
@@ -1156,7 +1227,7 @@ function initScratch(d){
     d.ang=(d.ang+da+360)%360;total+=da;
     if(d.scr.f)scratchMove(d.scr,da/Math.max(8,t-lastT));
     if(wasLive&&OPT.scrub){
-      if(!held&&startPlaying&&Math.abs(total)>12){
+      if(!held&&(startPlaying||S.playing||now()-lastJump<6000)&&Math.abs(total)>12){ /* just resumed counts as playing, even before Spotify confirms */
         held=true;scrubbing=true;holdPos=curPos();userAct(20000);
         S.prog=holdPos;S.playing=false;S.at=now();updateMixer();
         pauseP=api('/me/player/pause',{method:'PUT',force:true}).catch(()=>{});
@@ -1193,6 +1264,7 @@ function initScratch(d){
    re-select the device with play on, check; replay the exact song at the exact spot, check. */
 let scrubGen=0,scrubbing=false;
 async function resumeAt(pos,gen){
+  lastJump=now();lastJumpTo=pos;
   const stale=()=>gen!=null&&(gen!==scrubGen||scrubbing);
   const dev=S.device?.id||lastDev,q=dev?'?device_id='+encodeURIComponent(dev):'';
   const playing=async()=>{await wait(900);const st=await api('/me/player',{force:true}).catch(()=>null);return !!st?.is_playing};
@@ -1423,37 +1495,38 @@ async function loadTracks(id){
   return out;
 }
 async function openPlaylist(p){const tracks=await loadTracks(p.id);pl={id:p.id,uri:p.uri,name:p.name,tracks};renderList();prefetchBpms(tracks);return pl}
-let tab='set';
-function renderList(){tab==='set'?renderSet():renderHist()}
+let tab='set',autoQ=false;
+function renderList(){tab==='hist'?renderHist():renderSet()}
+function setTab(t){tab=t;for(const[id,k]of[['tabSet','set'],['tabQ','queue'],['tabHist','hist']])$('#'+id).classList.toggle('on',tab===k);if(t==='queue')refreshQueue(true);renderList()}
 function renderSet(){
   $('#histCopy').hidden=$('#histClear').hidden=$('#histCard').hidden=true;
   const list=viewTracks(),isQ=list!==pl.tracks;
   const total=list.reduce((a,t)=>a+(t.duration_ms||0),0);
-  $('#setSum').textContent=isQ?`${likedCtx()?'Liked Songs · up next from Spotify\'s queue':'Spotify queue'} · ${list.length} tracks · ${fmtH(total)}`:pl.name?`${pl.name} · ${list.length} tracks · ${fmtH(total)}`:'';
+  $('#setSum').textContent=isQ?`Spotify queue · now playing + ${Math.max(0,list.length-1)} up next`:pl.name?`${pl.name} · ${list.length} tracks · ${fmtH(total)}`:'';
   const L=$('#setL');renderMap();
-  if(!list.length){L.innerHTML=`<li class="empty-msg">${S.track&&!inPlaylist()?esc(qvErr||'Loading what\'s playing…'):'No playlist loaded yet. Open the crate to pick one, or start playing anything in Spotify to see its queue.'}</li>`;return}
+  if(!list.length){L.innerHTML=`<li class="empty-msg">${tab==='queue'?(S.track?esc(qvErr||'Loading Spotify\'s queue…'):'Nothing is playing yet.'):S.track&&!inPlaylist()?esc(qvErr||'Loading what\'s playing…'):'No playlist loaded yet. Open the crate to pick one, or start playing anything in Spotify to see its queue.'}</li>`;return}
   const cur=S.track?.id,cue=D[other()].track?.id,cc=live==='a'?'var(--a)':'var(--b)';
   L.innerHTML=list.map((t,i)=>{
     const nx=list[i+1],jd=nx?tempoJump(bpmOf(t),bpmOf(nx)):null,mp=nx&&MX.has(t.id,nx.id)?MX.get(t.id,nx.id):null,bpm=bpmOf(t);
     return `<li><button class="row${t.id===cur?' cur':''}" style="--cc:${cc}" data-i="${i}"><span class="n">${i+1}</span><span class="tx"><b>${t.id===cue&&t.id!==cur?'<span class="tag cue">CUED</span>':''}${esc(t.name)}</b><span>${isQ&&i===1?'<span class="tag q">UP NEXT</span>':''}${mp!=null?`<span class="tag mx">MIX @ ${fmt(mp)}</span>`:''}${jd!=null&&jumpCls(jd)==='r'?'<span class="tag" style="color:#ff7a66;border:1px solid #6a2a22">TEMPO JUMP</span>':''}${esc(artists(t))}</span></span><span class="d">${bpm?esc(Math.round(bpm))+' BPM<br>':''}${fmt(t.duration_ms)}</span></button></li>`}).join('');
 }
 function renderMap(){
-  const M=$('#smap'),list=viewTracks();if(!list.length||tab!=='set'){M.innerHTML='';return}
+  const M=$('#smap'),list=viewTracks();if(!list.length||tab==='hist'){M.innerHTML='';return}
   const ci=S.track?list.findIndex(x=>x.id===S.track.id):-1,cc=live==='a'?'var(--a)':'var(--b)';
   M.innerHTML=list.map((t,i)=>{const nx=list[i+1],mi=mixInfo(t,nx),len=mi.known?mi.mix:t.duration_ms,mx=nx&&MX.has(t.id,nx.id);
     return `<button data-i="${i}" class="${i<ci?'done':''}${i===ci?' cur':''}${mx?' mx':''}" style="flex-grow:${Math.round(len/1000)};--cc:${cc}" title="${esc(t.name)}${mx?' · transition learned':''}" aria-label="Play ${esc(t.name)}"></button>`}).join('');
 }
 function tickMap(){const c=$('#smap .cur');if(c&&S.track){const m=liveMix();c.style.setProperty('--f',Math.min(1,curPos()/(m.known?m.mix:S.dur)).toFixed(3))}}
-$('#smap').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;if(viewTracks()!==pl.tracks)return;const t=pl.tracks[+b.dataset.i];if(t){tail=null;play({context_uri:pl.uri,offset:{uri:t.uri}})}});
+$('#smap').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;if(viewTracks()!==pl.tracks)return;const t=pl.tracks[+b.dataset.i];if(t){cancelTail();markUndo();play({context_uri:pl.uri,offset:{uri:t.uri}})}});
 /* ---- queue view: when you're not playing a loaded playlist, the setlist follows Spotify's queue ---- */
 let qv={tracks:[],at:0},qvErr='';
 const inPlaylist=()=>!!(pl.tracks.length&&S.ctx?.uri===pl.uri);
 const likedCtx=()=>!!(S.ctx&&(S.ctx.type==='collection'||/:collection$/.test(S.ctx.uri||'')));
 /* Liked Songs: show what will really play next (Spotify's queue, with shuffle and anything you queued),
    falling back to the Liked Songs list only if Spotify won't share the queue */
-const viewTracks=()=>!S.track?pl.tracks:likedCtx()?(qv.tracks.length?qv.tracks:pl.tracks):inPlaylist()?pl.tracks:qv.tracks;
-async function refreshQueue(){
-  if(!loggedIn()||!S.track||(inPlaylist()&&!likedCtx()))return;
+const viewTracks=()=>tab==='queue'?qv.tracks:(S.track&&!inPlaylist()&&!likedCtx()&&qv.tracks.length?qv.tracks:pl.tracks);
+async function refreshQueue(force){
+  if(!loggedIn()||!S.track||(!force&&tab!=='queue'&&inPlaylist()&&!likedCtx()))return;
   try{const q=await api('/me/player/queue');const seen=new Set(),list=[q?.currently_playing,...(q?.queue||[])].filter(x=>x&&x.type==='track'&&x.id&&!seen.has(x.id)&&seen.add(x.id));qv={tracks:list,at:Date.now()};qvErr='';prefetchBpms(list.slice(0,25));renderList()}
   catch(e){qv={tracks:[],at:Date.now()};qvErr="Spotify isn't sharing the queue right now ("+e.message+')';renderList()}
 }
@@ -1495,14 +1568,13 @@ function renderHist(){
   $('#setSum').textContent=sess.length?`This session · ${sess.length} tracks since ${new Date(sess[0].at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'';
   L.innerHTML=sess.length?[...sess].reverse().map(x=>`<li><div class="row" style="cursor:default"><span class="n">${fmt(x.at-sess[0].at)}</span><span class="tx"><b>${esc(x.name)}</b><span>${esc(x.artists)}${x.set?' · '+esc(x.set):''}</span></span><span class="d">${new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span></div></li>`).join(''):'<li class="empty-msg">Tracks you play show up here, so you can share your tracklist after a set.</li>';
 }
-$('#tabSet').addEventListener('click',()=>{tab='set';$('#tabSet').classList.add('on');$('#tabHist').classList.remove('on');renderSet()});
-$('#tabHist').addEventListener('click',()=>{tab='hist';$('#tabHist').classList.add('on');$('#tabSet').classList.remove('on');renderHist()});
+$('#tabSet').addEventListener('click',()=>setTab('set'));$('#tabQ').addEventListener('click',()=>setTab('queue'));$('#tabHist').addEventListener('click',()=>setTab('hist'));
 $('#histCopy').addEventListener('click',async()=>{const s=sessionOf(getHist());if(!s.length)return;const txt=s.map(x=>`${fmt(x.at-s[0].at)}  ${x.artists} – ${x.name}`).join('\n');try{await navigator.clipboard.writeText(txt);toast('Tracklist copied')}catch(e){toast("Couldn't copy on this device")}});
 $('#histClear').addEventListener('click',()=>{J.set('dk_hist',[]);renderHist();toast('History cleared')});
-$('#setL').addEventListener('click',e=>{if(tab!=='set')return;const r=e.target.closest('.row');if(!r)return;if(viewTracks()!==pl.tracks){toast('This is Spotify\'s queue. Spotify doesn\'t let apps jump or reorder inside it');return}const t=pl.tracks[+r.dataset.i];if(t){tail=null;play({context_uri:pl.uri,offset:{uri:t.uri}})}});
+$('#setL').addEventListener('click',e=>{if(tab==='hist')return;const r=e.target.closest('.row');if(!r)return;if(viewTracks()!==pl.tracks){toast('Spotify doesn\'t let apps jump around inside its queue. Use the Setlist tab or the Planner to cue songs');return}const t=pl.tracks[+r.dataset.i];if(t){cancelTail();markUndo();play({context_uri:pl.uri,offset:{uri:t.uri}})}});
 function updateClock(){
   tickMap();
-  if(S.track&&(!inPlaylist()||likedCtx())&&Date.now()-qv.at>20000)refreshQueue();
+  if(S.track&&(tab==='queue'||!inPlaylist()||likedCtx())&&Date.now()-qv.at>(tab==='queue'?10000:20000))refreshQueue(tab==='queue');
   if(!$('#plan').hidden&&Date.now()-(window.__plT||0)>5000){window.__plT=Date.now();renderPlan()}
   const s=sessionOf(getHist());
   $('#clkL').textContent=s.length&&S.track&&S.playing?'Set time '+fmt(Date.now()-s[0].at):'Set time –';
@@ -1560,7 +1632,7 @@ $('#cL').addEventListener('click',async e=>{
   $('#crate').hidden=true;
   if(r.dataset.open)return;
   if(!v.tracks.length)return toast('That playlist has no playable tracks');
-  tail=null;
+  cancelTail();
   if(r.dataset.top){if(S.shuffle)await setShuffle(false);await play({context_uri:v.uri,offset:{position:0},position_ms:0})}
   else await play({context_uri:v.uri,offset:{uri:v.tracks[+r.dataset.i].uri}});
 });
@@ -1615,7 +1687,7 @@ $('#oLyr').addEventListener('input',e=>{OPT.lyrOff=+e.target.value;$('#oLyrV').t
 $('#oOff').addEventListener('input',e=>{OPT.offset=+e.target.value;$('#oOffV').textContent=OPT.offset+'s';saveOpt();mxCache={};renderList()});
 $('#forget').addEventListener('click',()=>{LS.keys().filter(k=>k.startsWith('dk_mx')).forEach(LS.del);mxCache={};renderList();toast('Transitions cleared. They\'ll be learned again as you play')});
 /* backup */
-const BK=k=>/^dk_(mxs|mxo|mx1|mx|cue|bpm|bpma|bph|hist|opt|nolyr)(:|$)/.test(k);
+const BK=k=>/^dk_(mxs|mxo|mx1|mxin|mxl|mx|cue|bpm|bpma|bph|hist|opt|nolyr)(:|$)/.test(k);
 function backup(){const o={};for(const k of LS.keys())if(BK(k))o[k]=LS.get(k);return{app:'decks',v:3,at:Date.now(),data:o}}
 function restore(obj){
   if(!obj||obj.app!=='decks'||typeof obj.data!=='object')throw new Error('That isn\'t a Decks backup');
@@ -1654,6 +1726,22 @@ $('#out').addEventListener('click',()=>{signOut();S.device=null;S.track=null;upd
 $('#cidSave').addEventListener('click',()=>{const v=$('#cid').value.trim();if(!/^[0-9a-f]{32}$/i.test(v))return toast('A Client ID is 32 letters and numbers');clientId=v;LS.set('dk_cid',v);signOut();login()});
 $('#cidReset').addEventListener('click',()=>{LS.del('dk_cid');clientId=CLIENT_ID_DEFAULT;signOut();login()});
 
+/* ================= Status check ================= */
+async function statusCheck(){
+  const L=$('#statL'),rows=[['Spotify sign-in'],['Playing device'],['Spotify queue'],['Liked Songs access'],['BPM lookup (Deezer)'],['Lyrics (LRCLIB)'],['Requests relay (ntfy.sh)'],['FX sounds']];
+  const draw=()=>{L.innerHTML=rows.map(([n,st,msg])=>`<li class="opt"><span>${esc(n)}<small>${esc(msg||'')}</small></span><b style="color:${st==null?'var(--dim)':st?'var(--ok)':'#ff6a5a'}">${st==null?'…':st?'OK':'Problem'}</b></li>`).join('')};draw();
+  const set=(i,ok,msg)=>{rows[i][1]=ok;rows[i][2]=msg;draw()};
+  try{const me=await api('/me',{force:true});set(0,true,me?.display_name?'Signed in as '+me.display_name:'Signed in')}catch(e){set(0,false,'Sign in again from this screen')}
+  try{const p=await api('/me/player',{force:true});set(1,!!p?.device,p?.device?p.device.name+(p.is_playing?' · playing':' · paused'):'Nothing playing. Open Spotify and press play')}catch(e){set(1,false,e.message)}
+  try{const q=await api('/me/player/queue',{force:true});set(2,true,(q?.queue?.length||0)+' songs up next')}catch(e){set(2,false,e.status===403?'Spotify is blocking queue access for this app':e.message)}
+  try{await api('/me/tracks?limit=1',{force:true});set(3,true,'Works')}catch(e){set(3,false,e.status===403||e.status===401?'Sign in again to allow it':e.message)}
+  try{const d=await jsonp('https://api.deezer.com/search?limit=1&q=love');set(4,!!d?.data,'Reachable')}catch(e){set(4,false,"Can't reach Deezer")}
+  try{const r=await fetch('https://lrclib.net/api/search?q=hello');set(5,r.ok,r.ok?'Reachable':'Error '+r.status)}catch(e){set(5,false,"Can't reach LRCLIB")}
+  try{const r=await fetch('https://ntfy.sh/v1/health');set(6,r.ok,r.ok?'Reachable':'Error '+r.status)}catch(e){set(6,false,"Can't reach ntfy.sh")}
+  ac();await loadSamples().catch(()=>{});set(7,!!(SB.scratch&&SB.choir),SB.scratch?'Loaded · ringer must be on to hear them':"Didn't load");
+}
+$('#statB').addEventListener('click',statusCheck);
+
 /* ================= Full screen, screen wake ================= */
 const fsEl=document.documentElement;
 if(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen){$('#fsB').hidden=false;$('#fsB').addEventListener('click',()=>{try{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const p=(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen).call(fsEl);if(p&&p.catch)p.catch(()=>toast('Full screen isn\'t available here. Add Decks to your Home Screen instead'))}}catch(e){toast('Full screen isn\'t available here. Add Decks to your Home Screen instead')}})}
@@ -1669,6 +1757,8 @@ function openParty(){
 }
 function closeParty(){$('#party').hidden=true;try{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
 $('#partyB').addEventListener('click',openParty);$('#pX').addEventListener('click',closeParty);
+$('#pGear').addEventListener('click',e=>{e.stopPropagation();const m=$('#pMenu');m.hidden=!m.hidden;$('#pGear').setAttribute('aria-expanded',String(!m.hidden))});
+$('#party').addEventListener('click',e=>{if(!e.target.closest('.ptop'))$('#pMenu').hidden=true});
 /* ---- party visuals: colours from the album art, backgrounds that move to the beat ---- */
 const PMODES=['album','beams','stars','rings','none'],PNAMES={album:'Album',beams:'Beams',stars:'Starfield',rings:'Rings',none:'Off'};
 let partyCols=['#ff5a1f','#22c7ff'],pfx={stars:[],rings:[],lastPulse:0,t0:now()};
@@ -1915,9 +2005,10 @@ let rqSrc=null,qrLib=null;
 const reqTopic=()=>{let t=LS.get('dk_rqtopic');if(!t){t='decks-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');LS.set('dk_rqtopic',t)}return t};
 const getReqs=()=>J.get('dk_reqs',[]);
 const jamLink=()=>LS.get('dk_jam')||'';
-function reqUrl(){const u=new URL('request.html',REDIRECT);u.searchParams.set('t',reqTopic());if(jamLink())u.searchParams.set('jam',jamLink());return u.toString()}
+function reqUrl(){const u=new URL('request.html',REDIRECT);u.searchParams.set('t',reqTopic());if(jamLink())u.searchParams.set('jam',jamLink());if(OPT.reqCd!==90)u.searchParams.set('cd',OPT.reqCd);return u.toString()}
 function loadQr(){if(qrLib)return qrLib;qrLib=new Promise((res,rej)=>{if(window.qrcode)return res(window.qrcode);const sc=document.createElement('script');sc.src='qrcode.js';sc.onload=()=>res(window.qrcode);sc.onerror=rej;document.head.appendChild(sc)});return qrLib}
 async function drawQr(el,text){try{const q=(await loadQr())(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){el.textContent='QR code unavailable'}}
+$('#rqCd').value=String(OPT.reqCd);$('#rqCd').addEventListener('change',e=>{OPT.reqCd=+e.target.value;J.set('dk_opt',OPT);renderReqCodes()});
 function renderReqCodes(){
   const on=!!OPT.req,jam=jamLink();
   $('#rqCodes').hidden=!on;$('#jamFig').hidden=!jam;$('#pQr').hidden=!on&&!jam;$('#pqReq').hidden=!on;$('#pqJam').hidden=!jam;
