@@ -536,9 +536,32 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
 #cardS .box{text-align:center}
 #cardImg{max-width:100%;max-height:62vh;border-radius:14px;box-shadow:0 20px 50px #0008}
 </style>
-<div id="party" hidden role="dialog" aria-label="Party screen"><img id="pBg" alt=""><canvas id="pFx" aria-hidden="true"></canvas><div class="ptop"><button id="pGear" aria-label="Party screen settings" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1L11 21h4l.4-2.9a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><div class="pmenu" id="pMenu" hidden><button id="pMode">Visuals: Album</button><button id="pLyrB">Lyrics: On</button><button id="pAnimB">Mix: Melt</button><button id="pWrong" title="Hide lyrics for this song">Wrong lyrics</button><button id="pAnimQ">Animation: Balanced</button></div></div><button id="pX">Exit</button>
+<div id="party" hidden role="dialog" aria-label="Party screen"><img id="pBg" alt=""><canvas id="pFx" aria-hidden="true"></canvas><div class="ptop"><button id="pGear" aria-label="Party screen settings" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1L11 21h4l.4-2.9a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><div class="pmenu" id="pMenu" hidden><button id="pMode">Visuals: Album</button><button id="pLyrB">Lyrics: On</button><button id="pAnimB">Mix: Melt</button><button id="pWrong" title="Hide lyrics for this song">Wrong lyrics</button><button id="pAnimQ">Animation: Balanced</button><button id="pGameB">🎵 Guess the Tune</button></div></div><button id="pX">Exit</button>
   <div id="pQr" hidden><figure id="pqReq"><div class="qr" id="qrReqP"></div>Request a song</figure><figure id="pqJam" hidden><div class="qr" id="qrJamP"></div>Join the Jam</figure></div>
   <div id="pFlash"></div><div id="pCount" aria-live="off"></div>
+  <div id="pGame" hidden>
+    <div id="gSetup" class="gpanel">
+      <h2>Guess the Tune</h2>
+      <p class="gsub">Pick genres and decades. Songs play from the hook and everyone races to name them.</p>
+      <div class="glbl">Genre <small>(pick any)</small></div><div class="gchips" id="gGen"></div>
+      <div class="glbl">Decade <small>(pick any)</small></div><div class="gchips" id="gDec"></div>
+      <div class="grow"><label>Rounds <select id="gRounds"><option>5</option><option selected>10</option><option>20</option></select></label><label>Time <select id="gTime"><option value="15">15s</option><option value="20" selected>20s</option><option value="30">30s</option></select></label><label class="gchk"><input type="checkbox" id="gMe" checked> I'm playing on this screen</label></div>
+      <div class="glbl">Players <small id="gJoinHint">Friends scan the code to join on their phones</small></div><div class="gplayers" id="gLobby"></div>
+      <div class="grow"><button id="gStart" class="gbig">Start game</button><button id="gCancel">Cancel</button></div>
+    </div>
+    <div id="gPlay" hidden>
+      <div class="gdisc"><div class="grec" id="gRec"><img id="gArt" alt="" hidden><b id="gQ">?</b></div></div>
+      <div class="gside">
+        <div class="ghead"><span id="gRound">Round 1 of 10</span><span id="gAnswered"></span></div>
+        <div class="gtimer"><i id="gBar"></i></div>
+        <h2 id="gTitle">Name that tune</h2><p id="gArtist"></p>
+        <div class="gopts" id="gOpts"></div>
+        <p id="gMsg"></p>
+      </div>
+    </div>
+    <div id="gBoard" class="gpanel" hidden><h2 id="gBoardT">Leaderboard</h2><ol id="gBoardL"></ol><p id="gBoardS"></p><div class="grow" id="gEndBtns" hidden><button id="gAgain" class="gbig">Play again</button><button id="gDone">Back to the set</button></div></div>
+  </div>
+
   <div class="pwrap"><div class="artbox" id="artbox"><img id="pArt" alt=""><canvas id="pMelt" hidden></canvas><div id="pMixing" hidden></div></div><div class="ptx"><div id="pPhr"></div><h1 id="pT">Nothing playing</h1><p id="pA"></p>
   <div id="pLyr" hidden><div class="lwin"><p id="pL1"></p></div><p id="pL2"></p></div>
   <div class="pbar"><i id="pBarI"></i><b id="pMark"></b></div><div class="prow"><span id="pEl">0:00</span><span id="pZn"></span><span id="pRm"></span></div><p id="pNext"></p></div></div>
@@ -596,6 +619,50 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
 .rq .tx span{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rq button{min-height:40px;padding:0 12px;flex:none}
 .rq.done{opacity:.45}
+/* ---- Guess the Tune ---- */
+#pGame{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:max(80px,calc(env(safe-area-inset-top) + 70px)) 28px max(24px,env(safe-area-inset-bottom))}
+#party.game .pwrap,#party.game #pCount,#party.game #pFlash{display:none!important}
+#party.game #pBg{opacity:.25}
+.gpanel{background:#000b;border:1px solid #ffffff22;border-radius:20px;padding:22px 24px;max-width:760px;width:100%;max-height:100%;overflow:auto;color:#fff}
+.gpanel h2{font:800 34px/1.1 var(--head,inherit);margin:0 0 4px}
+.gsub{color:#fffa;margin:0 0 12px}
+.glbl{font-weight:800;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:#fffc}.glbl small{text-transform:none;letter-spacing:0;font-weight:500;color:#fff8;margin-left:6px}
+.gchips{display:flex;flex-wrap:wrap;gap:6px}
+.gchips button{min-height:40px;background:#ffffff14;color:#fff;border:1px solid #ffffff26;font-size:14px;padding:0 12px}
+.gchips button.on{background:#fff;color:#000;border-color:#fff}
+.grow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.grow label{display:flex;gap:8px;align-items:center;font-weight:700}.grow select{min-height:40px;border-radius:10px}
+.gchk input{width:22px;height:22px}
+.gbig{min-height:54px!important;padding:0 26px!important;font-size:18px!important;background:var(--pc,#ff5a1f)!important;color:#000!important;border:0!important;font-weight:800!important}
+.gplayers{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}.gplayers span{background:#ffffff1a;border-radius:99px;padding:5px 12px;font-weight:700}
+#gPlay{display:flex;gap:40px;align-items:center;width:100%;max-width:1200px}
+.gdisc{flex:0 0 min(38vw,52vh);aspect-ratio:1}
+.grec{width:100%;height:100%;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#1c1c1c 2px 4px);box-shadow:0 30px 80px #000c;display:grid;place-items:center;position:relative;animation:gspin 1.8s linear infinite;will-change:transform}
+.grec::after{content:'';position:absolute;inset:34%;border-radius:50%;background:var(--pc,#ff5a1f)}
+.grec b{position:relative;z-index:1;font:900 min(9vw,12vh)/1 var(--head,inherit);color:#000}
+.grec img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;z-index:2}
+.grec.done{animation:none}.grec.done img{border-radius:18px}
+.grec.wait{animation-play-state:paused}
+.grec b{animation:gspin 1.8s linear infinite reverse}.grec.wait b{animation-play-state:paused}.grec.done b{animation:none} /* the ? stays upright while the record spins */
+@keyframes gspin{to{transform:rotate(360deg)}}
+.gside{flex:1;min-width:0;color:#fff}
+.ghead{display:flex;justify-content:space-between;font-weight:800;color:#fffc;text-transform:uppercase;letter-spacing:.05em;font-size:14px}
+.gtimer{height:8px;border-radius:9px;background:#ffffff22;margin:10px 0 16px;overflow:hidden}.gtimer i{display:block;height:100%;width:100%;background:var(--pc,#ff5a1f);transform-origin:left;will-change:transform}
+#gTitle{font:800 clamp(28px,4.4vw,58px)/1.05 var(--head,inherit);margin:0}#gArtist{font-size:clamp(18px,2.2vw,28px);color:#fffb;margin:6px 0 14px}
+.gopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gopts button{min-height:76px;justify-content:flex-start;text-align:left;background:#000a;color:#fff;border:2px solid #ffffff2a;border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:17px;line-height:1.15}
+.gopts button small{color:#fff9;font-weight:500;font-size:13px}
+.gopts button.pick{border-color:#fff}.gopts button.right{background:#1f8f4a;border-color:#3ddc84}.gopts button.wrong{background:#7a1f1f;border-color:#ff6a5a}
+.gopts button:disabled{opacity:1}
+#gMsg{min-height:24px;margin:12px 0 0;font-weight:700;color:#fffd}
+#gBoardL{margin:10px 0 0;padding:0;list-style:none;counter-reset:r}
+#gBoardL li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#ffffff10;margin-bottom:6px;font-size:20px;font-weight:700;counter-increment:r}
+#gBoardL li::before{content:counter(r);width:28px;text-align:center;color:#fff9}
+#gBoardL li span{flex:1}#gBoardL li b{font-variant-numeric:tabular-nums}#gBoardL li small{color:#3ddc84;font-size:14px}
+#gBoardL li.me{outline:2px solid var(--pc,#fff)}
+#gBoardS{color:#fffb;margin:10px 0 0}
+@media(max-aspect-ratio:1/1){#gPlay{flex-direction:column;gap:18px}.gdisc{flex-basis:auto;width:min(60vw,34vh)}}
+
 #pQr{position:absolute;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:14px;z-index:2}
 #pQr[hidden]{display:none}
 #pQr figure{margin:0;background:#000a;border-radius:14px;padding:10px;text-align:center;color:#fff;font:700 12px/1.2 var(--font)}
@@ -624,7 +691,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.5.2';
+const APP_VERSION='3.6';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -1602,7 +1669,7 @@ $('#plBpm').addEventListener('click',()=>{planOrder='bpm';$('#plBpm').classList.
 $('#plNext').addEventListener('click',async e=>{const b=e.target.closest('button[data-cue]');if(!b)return;const x=$('#plNext').__cand?.[+b.dataset.cue];if(x){await cueTrack(x.t);$('#plan').hidden=true}});
 const getHist=()=>J.get('dk_hist',[]);
 function logHistory(t){
-  if(!t)return;const h=getHist(),l=h[h.length-1];
+  if(!t||GM.on)return;const h=getHist(),l=h[h.length-1];
   if(l&&l.id===t.id&&Date.now()-l.at<10*60000)return;
   h.push({at:Date.now(),id:t.id,name:t.name,artists:artists(t),set:pl.name||'',img:(t.album?.images||[]).slice(-2)[0]?.url||''});while(h.length>400)h.shift();J.set('dk_hist',h);
   if(tab==='hist')renderHist();
@@ -1802,7 +1869,7 @@ function openParty(){
   const el=$('#party');try{const r=(el.requestFullscreen||el.webkitRequestFullscreen);if(r){const p=r.call(el);if(p&&p.catch)p.catch(()=>{})}}catch(e){}
 }
 function closeParty(){$('#party').hidden=true;try{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
-$('#partyB').addEventListener('click',openParty);$('#pX').addEventListener('click',closeParty);
+$('#partyB').addEventListener('click',openParty);$('#pX').addEventListener('click',()=>{if(GM.phase){gQuit(GM.on);return}closeParty()});
 const ANAMES={full:'Full',balanced:'Balanced',saver:'Battery saver'},setAnimLbl=()=>{$('#pAnimQ').textContent='Animation: '+ANAMES[OPT.anim||'balanced']};setAnimLbl();
 $('#pAnimQ').addEventListener('click',()=>{const o=['full','balanced','saver'];OPT.anim=o[(o.indexOf(OPT.anim||'balanced')+1)%3];saveOpt();setAnimLbl();$('#oAnim').value=OPT.anim});
 $('#pGear').addEventListener('click',e=>{e.stopPropagation();const m=$('#pMenu');m.hidden=!m.hidden;$('#pGear').setAttribute('aria-expanded',String(!m.hidden))});
@@ -1990,6 +2057,7 @@ function setPartyBg(im){
 }
 function drawParty(){
   const P=$('#party'),t=S.track;setV(P,'--pulse',(((pulse*10)|0)/10).toFixed(1));setV(P,'--pc',D[live].col);
+  if(GM.phase){drawFx();return} /* game on: no title, art or lyrics */
   if(!t){$('#pT').textContent='Nothing playing';$('#pA').textContent='Start a set from the crate';$('#pLyr').hidden=true;drawFx();return}
   if(partyId!==t.id){const oldSrc=partyId?$('#pArt').getAttribute('src'):null,wasId=partyId;partyId=t.id;lyrShown=null;
     if(wasId){runMixAnim(oldSrc,t,tail?Math.min(tail.len,12000):1600);flashDrop()}
@@ -2003,6 +2071,181 @@ function drawParty(){
   drawFx();drawLyrics(t,p);drawCount();
   const nx=tail?D.pending:D[other()].track;setT($('#pNext'),nx?'Up next: '+nx.name+' · '+artists(nx):'');
 }
+
+/* ================= Guess the Tune =================
+   Songs come from Spotify search filtered by genre and year, starting at random spots so each
+   game is different. Each round plays a song from the hook with the title hidden. Phones join
+   through the request code: rounds go out on <topic>g, answers come back on the request topic. */
+const GGEN=[['hip-hop','Hip-hop','hip hop'],['rap','Rap','rap'],['rnb','R&B','r&b'],['pop','Pop','pop'],['rock','Rock','rock'],['country','Country','country'],['edm','EDM','edm'],['dance','Dance','dance'],['latin','Latin','latin'],['reggaeton','Reggaeton','reggaeton'],['indie','Indie','indie'],['alt','Alternative','alternative'],['metal','Metal','metal'],['soul','Soul & Funk','soul'],['jazz','Jazz','jazz'],['kpop','K-pop','k-pop'],['afro','Afrobeats','afrobeats']];
+const GDEC=[[1960,'60s'],[1970,'70s'],[1980,'80s'],[1990,'90s'],[2000,'2000s'],[2010,'2010s'],[2020,'2020s']];
+const GM={on:false,phase:'',gid:'',cfg:null,n:0,players:new Map(),used:new Set(),cur:null,next:null,saved:null,timer:0,sendT:0};
+const gnorm=v=>String(v||'').toLowerCase().replace(/\s*[(\[][^)\]]*[)\]]/g,'').replace(/\s+-\s+.*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+const gsel=J.get('dk_game',{gen:['hip-hop'],dec:[2000,2010],rounds:10,time:20,me:true});
+function gRenderSetup(){
+  $('#gGen').innerHTML=GGEN.map(([k,l])=>`<button data-g="${k}" class="${gsel.gen.includes(k)?'on':''}">${esc(l)}</button>`).join('')+`<button data-g="*" class="${!gsel.gen.length?'on':''}">Any</button>`;
+  $('#gDec').innerHTML=GDEC.map(([y,l])=>`<button data-d="${y}" class="${gsel.dec.includes(y)?'on':''}">${l}</button>`).join('')+`<button data-d="*" class="${!gsel.dec.length?'on':''}">Any</button>`;
+  $('#gRounds').value=String(gsel.rounds);$('#gTime').value=String(gsel.time);$('#gMe').checked=gsel.me!==false;
+  gRenderLobby();
+}
+function gRenderLobby(){const ps=[...GM.players.values()].filter(p=>p.id!=='host');$('#gLobby').innerHTML=ps.length?ps.map(p=>`<span>${esc(p.name)}</span>`).join(''):'<span style="background:none;color:#fff8;font-weight:500">No phones yet. You can still play here.</span>'}
+$('#gGen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.g;if(k==='*')gsel.gen=[];else{const i=gsel.gen.indexOf(k);i>=0?gsel.gen.splice(i,1):gsel.gen.push(k)}J.set('dk_game',gsel);gRenderSetup()});
+$('#gDec').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.d;if(k==='*')gsel.dec=[];else{const y=+k,i=gsel.dec.indexOf(y);i>=0?gsel.dec.splice(i,1):gsel.dec.push(y)}J.set('dk_game',gsel);gRenderSetup()});
+for(const[id,k]of[['gRounds','rounds'],['gTime','time']])$('#'+id).addEventListener('change',e=>{gsel[k]=+e.target.value;J.set('dk_game',gsel)});
+$('#gMe').addEventListener('change',e=>{gsel.me=e.target.checked;J.set('dk_game',gsel)});
+
+/* one Spotify search page for a random genre/decade from your picks */
+async function gSearch(){
+  const g=gsel.gen.length?GGEN.find(x=>x[0]===gsel.gen[Math.floor(Math.random()*gsel.gen.length)]):null;
+  const d=gsel.dec.length?gsel.dec[Math.floor(Math.random()*gsel.dec.length)]:null;
+  const parts=[];if(g)parts.push(`genre:"${g[2]}"`);if(d)parts.push(`year:${d}-${d+9}`);
+  const q=parts.join(' ')||'year:1980-2025';
+  const key='dk_gtot:'+q;let tot=+LS.get(key)||0;
+  const off=tot>10?Math.floor(Math.random()*Math.min(tot-10,250)):0;
+  let j=await api('/search?type=track&limit=10&offset='+off+'&q='+encodeURIComponent(q));
+  if(j?.tracks?.total!=null)LS.set(key,String(j.tracks.total));
+  let items=(j?.tracks?.items||[]);
+  if(!items.length&&g){j=await api('/search?type=track&limit=10&q='+encodeURIComponent(g[2]+(d?` year:${d}-${d+9}`:'')));items=j?.tracks?.items||[]}
+  return items.filter(t=>t&&t.id&&t.is_playable!==false&&t.duration_ms>90000&&!/karaoke|instrumental|tribute|cover|remix|sped up|slowed/i.test(t.name+' '+(t.album?.name||'')));
+}
+/* a round: one song nobody has heard this game + 3 other songs from the same picks */
+async function gPrepare(){
+  const pool=[],seen=new Set();
+  for(let k=0;k<4&&pool.length<16;k++){try{for(const t of await gSearch()){const n=gnorm(t.name);if(!seen.has(n)){seen.add(n);pool.push(t)}}}catch(e){if(e.status===401||e.status===403)throw e}}
+  const fresh=pool.filter(t=>!GM.used.has(t.id)&&!GM.used.has(gnorm(t.name)));
+  if(!fresh.length||pool.length<4)return null;
+  const ans=fresh[Math.floor(Math.random()*Math.min(fresh.length,8))];
+  const others=pool.filter(t=>t.id!==ans.id&&gnorm(t.name)!==gnorm(ans.name));
+  others.sort((a,b)=>(artists(a)===artists(ans))-(artists(b)===artists(ans))||Math.random()-.5);
+  const opts=[ans,...others.slice(0,3)].sort(()=>Math.random()-.5);
+  return{track:ans,opts,ai:opts.indexOf(ans)};
+}
+const gSend=m=>fetch(RQ_BASE+reqTopic()+'g',{method:'POST',body:JSON.stringify({gid:GM.gid,...m})}).catch(()=>{});
+const gBoard=()=>[...GM.players.values()].sort((a,b)=>b.score-a.score);
+const gBoardMsg=()=>gBoard().slice(0,15).map(p=>({id:p.id,n:p.name,s:p.score,g:p.gain||0}));
+
+function openGame(){
+  if(!loggedIn())return showSetup();
+  if(GM.on)return;
+  if(!$('#party').hidden){}else openParty();
+  $('#pMenu').hidden=true;
+  GM.phase='setup';GM.gid=Math.random().toString(36).slice(2,9);GM.players=new Map();GM.used=new Set();GM.n=0;
+  $('#party').classList.add('game');$('#pGame').hidden=false;$('#gSetup').hidden=false;$('#gPlay').hidden=true;$('#gBoard').hidden=true;
+  gRenderSetup();gShowQr(true);startReqListen();
+  gSend({type:'lobby',players:[]});
+}
+function gShowQr(on){window.__gqr=on;renderReqCodes()}
+async function gStart(){
+  if(!S.device){toast('Start playing something first so the game knows which speaker to use');return}
+  GM.cfg={rounds:gsel.rounds,time:gsel.time*1000};
+  if(gsel.me!==false)GM.players.set('host',{id:'host',name:'You',score:0,streak:0,best:0});
+  GM.saved=S.track?{ctx:S.ctx?.uri||null,uri:S.track.uri,pos:Math.round(curPos()),playing:S.playing}:null;
+  GM.on=true;GM.n=0;GM.phase='loading';cancelTail();
+  $('#gSetup').hidden=true;$('#gStart').disabled=false;
+  gNext();
+}
+$('#gStart').addEventListener('click',async()=>{$('#gStart').disabled=true;await gStart();$('#gStart').disabled=false});
+$('#gCancel').addEventListener('click',()=>gQuit(false));
+async function gNext(){
+  clearTimeout(GM.timer);
+  if(GM.n>=GM.cfg.rounds)return gEnd();
+  GM.n++;GM.phase='loading';
+  $('#gPlay').hidden=false;$('#gBoard').hidden=true;
+  $('#gRound').textContent=`Round ${GM.n} of ${GM.cfg.rounds}`;$('#gAnswered').textContent='';$('#gTitle').textContent='Finding a song…';$('#gArtist').textContent='';$('#gOpts').innerHTML='';$('#gMsg').textContent='';
+  $('#gArt').hidden=true;$('#gQ').hidden=false;$('#gRec').className='grec wait';$('#gBar').style.transform='scaleX(1)';
+  let r=GM.next;GM.next=null;
+  try{if(!r)r=await gPrepare()}catch(e){toast('Spotify search failed: '+e.message)}
+  if(!GM.on)return;
+  if(!r){toast("Couldn't find enough songs for those picks. Try adding another genre or decade");GM.n--;return gEnd(true)}
+  GM.used.add(r.track.id);GM.used.add(gnorm(r.track.name));
+  const dur=r.track.duration_ms,pos=Math.max(0,Math.min(dur-GM.cfg.time-15000,40000+Math.floor(Math.random()*20000)));
+  GM.cur={...r,answers:new Map(),start:0};
+  await play({uris:[r.track.uri],position_ms:pos});
+  if(!GM.on)return;
+  GM.cur.start=Date.now();GM.phase='round';
+  $('#gRec').className='grec';$('#gTitle').textContent='Name that tune';
+  $('#gOpts').innerHTML=r.opts.map((t,i)=>`<button data-i="${i}"${GM.players.has('host')?'':' disabled'}><b>${esc(t.name)}</b><small>${esc(artists(t))}</small></button>`).join('');
+  $('#gMsg').textContent=GM.players.has('host')?'':'Answer on your phones!';
+  gSend({type:'round',n:GM.n,total:GM.cfg.rounds,ms:GM.cfg.time,opts:r.opts.map(t=>({t:String(t.name).slice(0,70),a:artists(t).slice(0,50)}))});
+  gTick();
+  GM.timer=setTimeout(gReveal,GM.cfg.time);
+  gPrepare().then(x=>{if(GM.on)GM.next=x}).catch(()=>{}); /* line up the next song while this one plays */
+}
+function gTick(){
+  if(GM.phase!=='round')return;
+  const left=Math.max(0,GM.cur.start+GM.cfg.time-Date.now());
+  $('#gBar').style.transform=`scaleX(${(left/GM.cfg.time).toFixed(3)})`;
+  const ph=[...GM.players.keys()].filter(k=>k!=='host').length;
+  $('#gAnswered').textContent=GM.cur.answers.size?`${GM.cur.answers.size} answered`:ph?`${ph} playing`:'';
+  setTimeout(gTick,100);
+}
+function gAnswer(id,choice,rep){
+  if(GM.phase!=='round'||!GM.cur||GM.cur.answers.has(id)||!GM.players.has(id))return;
+  let el=Date.now()-GM.cur.start;if(el>GM.cfg.time+2500)return;
+  /* phones say how long they took after the round reached them, so the relay delay doesn't cost them points */
+  if(Number.isFinite(rep)&&rep>=0)el=Math.min(el,rep+250);
+  GM.cur.answers.set(id,{c:choice,el});
+  const all=[...GM.players.keys()];
+  if(all.length&&all.every(k=>GM.cur.answers.has(k))){clearTimeout(GM.timer);GM.timer=setTimeout(gReveal,600)} /* everyone's in: no need to wait */
+}
+$('#gOpts').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b||GM.phase!=='round'||!GM.players.has('host')||GM.cur.answers.has('host'))return;b.classList.add('pick');for(const x of $('#gOpts').children)x.disabled=true;gAnswer('host',+b.dataset.i);$('#gMsg').textContent='Locked in'});
+function gReveal(){
+  if(GM.phase!=='round')return;GM.phase='reveal';clearTimeout(GM.timer);
+  const r=GM.cur,t=r.track;let right=0;
+  for(const p of GM.players.values()){
+    const a=r.answers.get(p.id);p.gain=0;
+    if(a&&a.c===r.ai){p.gain=Math.round(500+500*Math.max(0,1-a.el/GM.cfg.time));p.score+=p.gain;p.streak++;p.best=Math.max(p.best,p.streak);right++}else p.streak=0;
+  }
+  [...$('#gOpts').children].forEach((b,i)=>{b.disabled=true;if(i===r.ai)b.classList.add('right');else if(b.classList.contains('pick'))b.classList.add('wrong')});
+  const im=(t.album?.images||[])[0]?.url;if(im){$('#gArt').src=im;$('#gArt').hidden=false;$('#gQ').hidden=true}
+  $('#gRec').className='grec done';$('#gBar').style.transform='scaleX(0)';
+  $('#gTitle').textContent=t.name;$('#gArtist').textContent=artists(t)+(t.album?.release_date?' · '+t.album.release_date.slice(0,4):'');
+  const n=GM.players.size;$('#gMsg').textContent=n?`${right} of ${n} got it`+(GM.players.get('host')?.gain?` · You +${GM.players.get('host').gain}`:''):'';
+  gSend({type:'reveal',n:GM.n,total:GM.cfg.rounds,ai:r.ai,title:String(t.name).slice(0,80),artist:artists(t).slice(0,60),img:(t.album?.images||[]).slice(-2)[0]?.url||'',board:gBoardMsg()});
+  GM.timer=setTimeout(()=>{if(!GM.on)return;if(GM.players.size>1||(GM.players.size===1&&!GM.players.has('host')))gShowBoard(false);else{GM.timer=setTimeout(gNext,1500)}},6000);
+}
+function gShowBoard(final){
+  GM.phase=final?'end':'board';
+  $('#gPlay').hidden=true;$('#gBoard').hidden=false;$('#gEndBtns').hidden=!final;
+  $('#gBoardT').textContent=final?'Final scores':`Leaderboard · after round ${GM.n}`;
+  const b=gBoard();
+  $('#gBoardL').innerHTML=b.length?b.map(p=>`<li class="${p.id==='host'?'me':''}"><span>${esc(p.name)}</span>${!final&&p.gain?`<small>+${p.gain}</small>`:''}<b>${p.score}</b></li>`).join(''):'<li><span>No players</span></li>';
+  if(final){
+    const me=GM.players.get('host');let s='';
+    if(me){const k='dk_gbest:'+GM.cfg.rounds,best=+LS.get(k)||0;if(me.score>best){LS.set(k,String(me.score));s=best?`New personal best! (old: ${best})`:'Personal best set'}else s=`Your best for ${GM.cfg.rounds} rounds: ${best}`;s+=me.best>1?` · Best streak: ${me.best}`:''}
+    $('#gBoardS').textContent=s;
+    gSend({type:'end',board:gBoardMsg()});
+  }else{$('#gBoardS').textContent='';GM.timer=setTimeout(gNext,5000)}
+}
+function gEnd(early){
+  clearTimeout(GM.timer);
+  if(!GM.n){return gQuit(true)}
+  GM.phase='end';gShowBoard(true);
+}
+async function gQuit(restore){
+  clearTimeout(GM.timer);const was=GM.on;GM.on=false;GM.phase='';GM.cur=null;GM.next=null;
+  $('#party').classList.remove('game');$('#pGame').hidden=true;gShowQr(false);partyId=null;
+  if(!OPT.req)stopReqListen();
+  gSend({type:'closed'});
+  if(was&&restore&&GM.saved){const s=GM.saved;GM.saved=null;
+    await play(s.ctx?{context_uri:s.ctx,offset:{uri:s.uri},position_ms:s.pos}:{uris:[s.uri],position_ms:s.pos});
+    if(!s.playing)setTimeout(()=>api('/me/player/pause',{method:'PUT',force:true}).catch(()=>{}),1500);
+    toast('Back to your set');
+  }
+}
+$('#gAgain').addEventListener('click',()=>{for(const p of GM.players.values()){p.score=0;p.streak=0;p.best=0;p.gain=0}GM.n=0;GM.used=new Set();GM.on=true;$('#gBoard').hidden=true;gNext()});
+$('#gDone').addEventListener('click',()=>gQuit(true));
+/* messages from phones */
+function gOnMsg(m){
+  if(!GM.gid||m.gid!==GM.gid&&m.type!=='join')return;
+  const pid=String(m.pid||'').slice(0,16),name=String(m.name||'').trim().slice(0,20)||'Player';if(!/^[a-z0-9]+$/.test(pid))return;
+  if(m.type==='join'){
+    if(!GM.phase)return;
+    if(!GM.players.has(pid)){if(GM.players.size>=30)return;GM.players.set(pid,{id:pid,name,score:0,streak:0,best:0})}else GM.players.get(pid).name=name;
+    gRenderLobby();clearTimeout(GM.sendT);GM.sendT=setTimeout(()=>gSend({type:'lobby',players:[...GM.players.values()].map(p=>p.name).slice(0,30),phase:GM.phase}),800);
+    if(GM.phase==='round'&&GM.cur)setTimeout(()=>gSend({type:'round',n:GM.n,total:GM.cfg.rounds,ms:Math.max(0,GM.cur.start+GM.cfg.time-Date.now()),opts:GM.cur.opts.map(t=>({t:String(t.name).slice(0,70),a:artists(t).slice(0,50)}))}),300);
+  }else if(m.type==='ans'&&m.n===GM.n)gAnswer(pid,Math.max(0,Math.min(3,+m.c|0)),+m.el);
+}
+$('#pGameB').addEventListener('click',openGame);
 
 /* ================= Search Spotify and cue a track ================= */
 async function cueTrack(t){
@@ -2076,9 +2319,10 @@ $('#oAnim').addEventListener('change',e=>{OPT.anim=e.target.value;saveOpt();try{
 if(OPT.eco){OPT.anim='saver';delete OPT.eco;saveOpt()}
 $('#rqCd').value=String(OPT.reqCd);$('#rqCd').addEventListener('change',e=>{OPT.reqCd=+e.target.value;J.set('dk_opt',OPT);renderReqCodes()});
 function renderReqCodes(){
-  const on=!!OPT.req,jam=jamLink();
+  const gq=!!window.__gqr,on=!!OPT.req||gq,jam=jamLink();
   $('#rqCodes').hidden=!on;$('#jamFig').hidden=!jam;$('#pQr').hidden=!on&&!jam;$('#pqReq').hidden=!on;$('#pqJam').hidden=!jam;
-  if(on){drawQr($('#qrReq'),reqUrl());drawQr($('#qrReqP'),reqUrl())}
+  if(on){drawQr($('#qrReq'),reqUrl());drawQr($('#qrReqP'),reqUrl()+(gq?'&g=1':''))}
+  const cap=$('#pqReq').lastChild;if(cap&&cap.nodeType===3)cap.textContent=gq?'Scan to play':'Request a song';
   if(jam){drawQr($('#qrJam'),jam);drawQr($('#qrJamP'),jam)}
 }
 function renderReqs(){
@@ -2096,9 +2340,9 @@ function addReq(m){
   toast(`Request: ${m.title}${m.from?' (from '+String(m.from).slice(0,30)+')':''}`);
 }
 function startReqListen(){
-  stopReqListen();if(!OPT.req||!window.EventSource)return;
+  stopReqListen();if(!(OPT.req||window.__gqr)||!window.EventSource)return;
   rqSrc=new EventSource(RQ_BASE+reqTopic()+'/sse?since=12h');
-  rqSrc.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);if(m?.type==='search'){if(Date.now()/1000-(d.time||0)<20)answerSearch(m)}else addReq(m)}catch(err){}};
+  rqSrc.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);const fresh=Date.now()/1000-(d.time||0)<60;if(m?.type==='search'){if(fresh&&Date.now()/1000-(d.time||0)<20)answerSearch(m)}else if(m?.type==='join'||m?.type==='ans'){if(fresh)gOnMsg(m)}else if(OPT.req)addReq(m)}catch(err){}};
 }
 /* Guests' search box: search Spotify with your login and send back the top matches,
    so guests can only pick songs that are really on Spotify */
@@ -2173,7 +2417,7 @@ setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
   const rs=J.get('dk_resume',null);LS.del('dk_resume');if(rs&&rs.party&&Date.now()-rs.at<120000)openParty();
   initRequests();
 })();
-window.__decks={cueTrack,cueQ,get plAnchor(){return plAnchor},get tab(){return tab},get audio(){return {state:AC?.state,choir:!!SB.choir,scratch:!!SB.scratch}},autoBpm,getLyrics,refreshQueue,isMixPair,checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
+window.__decks={get GM(){return GM},gsel,cueTrack,cueQ,get plAnchor(){return plAnchor},get tab(){return tab},get audio(){return {state:AC?.state,choir:!!SB.choir,scratch:!!SB.scratch}},autoBpm,getLyrics,refreshQueue,isMixPair,checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
 }
 </script>
 </body>

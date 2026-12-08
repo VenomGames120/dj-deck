@@ -35,6 +35,19 @@ li.note span{white-space:normal;color:#ffb020}
 .msg{margin:14px 0;padding:12px 14px;border-radius:12px;background:#17181d;border:1px solid var(--line)}
 .msg.ok{border-color:#2a5a3a;background:#0f2417}
 .msg[hidden]{display:none}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:6px;margin:6px 0 14px}.tabs button{flex:1}.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gcard{background:#14151a;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:6px}
+.gcard h2{margin:0 0 4px;font-size:24px}
+.gtop{display:flex;justify-content:space-between;color:var(--dim);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
+.gbar{height:8px;border-radius:9px;background:#2a2b31;margin:10px 0 14px;overflow:hidden}.gbar i{display:block;height:100%;background:var(--a);transform-origin:left}
+.gopts{display:grid;gap:8px}
+.gopts button{min-height:64px;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;border-width:2px}
+.gopts button small{color:var(--dim);font-weight:500}
+.gopts button.pick{border-color:#fff}.gopts button.right{background:#14552d;border-color:#3ddc84}.gopts button.wrong{background:#5a1a1a;border-color:#ff6a5a}
+.grev{display:flex;gap:12px;align-items:center;margin:4px 0 10px}.grev img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#26272d}
+.gbig{font-size:22px;font-weight:800;margin:6px 0}
+ol.gb{margin:10px 0 0;padding:0;list-style:none}ol.gb li{gap:10px;font-weight:700}ol.gb li span{color:var(--ink);font-size:16px}ol.gb li .me{color:var(--a)}ol.gb li em{font-style:normal;color:var(--dim);width:22px}
 </style>
 </head>
 <body>
@@ -43,10 +56,16 @@ li.note span{white-space:normal;color:#ffb020}
   <h1>Request a song</h1>
   <p>Search for a song and send it to the DJ. They'll see it right away.</p>
   <a class="jam" id="jam" hidden>Join the Spotify Jam</a>
-  <div class="row2"><input id="name" placeholder="Your name (optional)" maxlength="30" autocomplete="nickname"></div>
+  <div class="row2"><input id="name" placeholder="Your name" maxlength="20" autocomplete="nickname"></div>
+  <div class="tabs"><button id="tReq" class="on">Request a song</button><button id="tPlay">Play the game</button></div>
+  <section id="vPlay" hidden>
+    <div class="gcard" id="gCard"><h2>Guess the Tune</h2><p style="margin:0">Waiting for the DJ to start a game…</p></div>
+  </section>
+  <section id="vReq">
   <form class="row2" id="f"><input id="q" type="search" placeholder="Start typing a song or artist" autocomplete="off" enterkeyhint="search"><button type="submit">Search</button></form>
   <div class="msg" id="msg" role="status" hidden></div>
   <ul id="res"></ul>
+  </section>
 </main>
 <script>
 {
@@ -60,6 +79,49 @@ function say(t,ok){const m=$('#msg');m.textContent=t;m.className='msg'+(ok?' ok'
 if(/^https:\/\/[^\s]*spotify[^\s]*$/i.test(jam)){$('#jam').href=jam;$('#jam').hidden=false}
 if(!/^decks-[a-z0-9]{6,40}$/.test(topic))say('This request link looks incomplete. Ask the DJ to show the code again.');
 $('#name').value=LS.get('rq_name')||'';
+/* ---------- Guess the Tune: the DJ's screen runs the game, this page is your buzzer ---------- */
+let pid=LS.get('rq_pid');if(!pid){pid=Math.random().toString(36).slice(2,12);LS.set('rq_pid',pid)}
+const GS={gid:'',n:0,pick:-1,deadline:0,round:null,joined:'',tick:0};
+const myName=()=>$('#name').value.trim().slice(0,20)||'Player';
+const post=m=>fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:JSON.stringify(m)}).catch(()=>{});
+function join(){if(!/^decks-/.test(topic))return;GS.joined=GS.gid||'?';post({type:'join',gid:GS.gid,pid,name:myName()})}
+function tab(p){$('h1').textContent=p?'Guess the Tune':'Request a song';$('main>p').textContent=p?'Pick the song that\'s playing on the big screen. Faster right answers score more.':'Search for a song and send it to the DJ. They\'ll see it right away.';$('#tPlay').classList.toggle('on',p);$('#tReq').classList.toggle('on',!p);$('#vPlay').hidden=!p;$('#vReq').hidden=p;if(p){if(!$('#name').value.trim()){$('#name').focus();say('Type your name first so it shows on the leaderboard.')}else{$('#msg').hidden=true;join()}}}
+$('#tPlay').addEventListener('click',()=>tab(true));$('#tReq').addEventListener('click',()=>tab(false));
+$('#name').addEventListener('change',()=>{if(!$('#vPlay').hidden&&$('#name').value.trim()){$('#msg').hidden=true;join()}});
+const board=b=>`<ol class="gb">${(b||[]).map((p,i)=>`<li><em>${i+1}</em><span class="${p.id===pid?'me':''}" style="flex:1">${esc(p.n)}${p.id===pid?' (you)':''}</span>${p.g?`<small style="color:#3ddc84">+${p.g}</small>`:''}<b>${p.s|0}</b></li>`).join('')}</ol>`;
+function gRound(m,age){
+  GS.round=m;GS.n=m.n;GS.pick=-1;GS.deadline=Date.now()+Math.max(0,(m.ms||20000)-age);
+  $('#gCard').innerHTML=`<div class="gtop"><span>Round ${m.n} of ${m.total}</span><span id="gLeft"></span></div><div class="gbar"><i id="gB"></i></div><h2>What's playing?</h2><div class="gopts">${(m.opts||[]).map((o,i)=>`<button data-c="${i}"><b>${esc(o.t)}</b><small>${esc(o.a)}</small></button>`).join('')}</div><p id="gM" style="margin:10px 0 0"></p>`;
+  clearInterval(GS.tick);GS.tick=setInterval(()=>{const l=Math.max(0,GS.deadline-Date.now()),b=$('#gB');if(!b)return clearInterval(GS.tick);b.style.transform=`scaleX(${l/(m.ms||20000)})`;$('#gLeft').textContent=Math.ceil(l/1000)+'s';if(!l){clearInterval(GS.tick);if(GS.pick<0){$('#gM').textContent="Time's up";for(const x of $('#gCard').querySelectorAll('.gopts button'))x.disabled=true}}},100);
+}
+$('#gCard').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-c]');if(!b||GS.pick>=0||Date.now()>GS.deadline+1000)return;
+  GS.pick=+b.dataset.c;b.classList.add('pick');for(const x of $('#gCard').querySelectorAll('.gopts button'))x.disabled=true;
+  const el=(GS.round.ms||20000)-(GS.deadline-Date.now());
+  post({type:'ans',gid:GS.gid,n:GS.n,c:GS.pick,pid,name:myName(),el:Math.max(0,Math.round(el))});
+  $('#gM').textContent='Locked in. Watch the big screen!';
+});
+function gMsg(m,age){
+  if(!m||!m.gid)return;
+  if(m.gid!==GS.gid){if(m.type==='closed')return;GS.gid=m.gid;GS.n=0}
+  if(!$('#vPlay').hidden&&GS.joined!==GS.gid&&$('#name').value.trim())join();
+  if(m.type==='lobby'){if(!GS.n)$('#gCard').innerHTML=`<h2>Guess the Tune</h2><p style="margin:0 0 6px">You're in! The game starts soon.</p><p style="margin:0">Players: ${esc((m.players||[]).join(', ')||'just you so far')}</p>`}
+  else if(m.type==='round'){if((m.n>GS.n||(m.n===GS.n&&GS.round?.n!==m.n))&&(m.ms||0)-age>500)gRound(m,age)}
+  else if(m.type==='reveal'){
+    if(m.n<GS.n)return;clearInterval(GS.tick);GS.n=m.n;
+    const me=(m.board||[]).find(p=>p.id===pid),got=GS.pick===m.ai;
+    const btns=[...$('#gCard').querySelectorAll('.gopts button')];btns.forEach((x,i)=>{x.disabled=true;if(i===m.ai)x.classList.add('right');else if(i===GS.pick)x.classList.add('wrong')});
+    $('#gCard').innerHTML=`<div class="gtop"><span>Round ${m.n} of ${m.total}</span></div><div class="gbig">${GS.pick<0?'No answer':got?'Correct! +'+(me?.g||0):'Not this time'}</div><div class="grev">${m.img?`<img src="${esc(m.img)}" alt="">`:''}<div><b>${esc(m.title)}</b><br><span style="color:var(--dim)">${esc(m.artist)}</span></div></div><h2 style="font-size:18px;margin-top:8px">Leaderboard</h2>${board(m.board)}`;
+  }
+  else if(m.type==='end'){clearInterval(GS.tick);const i=(m.board||[]).findIndex(p=>p.id===pid);$('#gCard').innerHTML=`<h2>Final scores</h2><p class="gbig" style="color:var(--ink)">${i>=0?(i===0?'You won! 🏆':'You finished #'+(i+1)):'Thanks for watching'}</p>${board(m.board)}`}
+  else if(m.type==='closed'){clearInterval(GS.tick);$('#gCard').innerHTML='<h2>Guess the Tune</h2><p style="margin:0">The game is over. Waiting for the DJ to start another…</p>';GS.n=0}
+}
+if(window.EventSource&&/^decks-[a-z0-9]{6,40}$/.test(topic)){
+  const ge=new EventSource('https://ntfy.sh/'+topic+'g/sse?since=90s');
+  const seen=new Set();
+  ge.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;if(d.id){if(seen.has(d.id))return;seen.add(d.id)}gMsg(JSON.parse(d.message),d.time?Math.max(0,Date.now()-d.time*1000):0)}catch(err){}};
+}
+if(params.get('g')==='1')setTimeout(()=>tab(true),0);
 $('#name').addEventListener('change',()=>LS.set('rq_name',$('#name').value.trim()));
 function jsonp(url){return new Promise((res,rej)=>{const cb='dz'+Math.random().toString(36).slice(2),s=document.createElement('script');const done=()=>{clearTimeout(tm);delete window[cb];s.remove()};const tm=setTimeout(()=>{done();rej(new Error('timeout'))},8000);window[cb]=d=>{done();res(d)};s.onerror=()=>{done();rej(new Error('network'))};s.src=url+(url.includes('?')?'&':'?')+'output=jsonp&callback='+cb;document.head.appendChild(s)})}
 let results=[],seq=0,lastQ='',src='';
