@@ -705,7 +705,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.7.2';
+const APP_VERSION='3.7.3';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -2162,7 +2162,7 @@ function drawParty(){
 const GGEN=[['hip-hop','Hip-hop','hip hop'],['rap','Rap','rap'],['rnb','R&B','r&b'],['pop','Pop','pop'],['rock','Rock','rock'],['country','Country','country'],['edm','EDM','edm'],['dance','Dance','dance'],['latin','Latin','latin'],['reggaeton','Reggaeton','reggaeton'],['indie','Indie','indie'],['alt','Alternative','alternative'],['metal','Metal','metal'],['soul','Soul & Funk','soul'],['jazz','Jazz','jazz'],['kpop','K-pop','k-pop'],['afro','Afrobeats','afrobeats']];
 const GDEC=[[1960,'60s'],[1970,'70s'],[1980,'80s'],[1990,'90s'],[2000,'2000s'],[2010,'2010s'],[2020,'2020s']];
 const GM={pool:[],on:false,phase:'',gid:'',cfg:null,n:0,players:new Map(),used:new Set(),cur:null,next:null,saved:null,timer:0,sendT:0};
-const gnorm=v=>String(v||'').toLowerCase().replace(/\s*[(\[][^)\]]*[)\]]/g,'').replace(/\s+-\s+.*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+const gnorm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s*[(\[][^)\]]*[)\]]/g,'').replace(/\s+-\s+.*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
 const gsel=J.get('dk_game',{gen:['hip-hop'],dec:[2000,2010],rounds:10,time:20,me:true});
 function gRenderSetup(){
   $('#gGen').innerHTML=GGEN.map(([k,l])=>`<button data-g="${k}" class="${gsel.gen.includes(k)?'on':''}">${esc(l)}</button>`).join('')+`<button data-g="*" class="${!gsel.gen.length?'on':''}">Any</button>`;
@@ -2198,7 +2198,18 @@ function gHit(t){
   return es.find(e=>decs.includes(Math.floor(e.y/10)*10)&&arts.some(a=>a&&(a===gnorm(e.a)||gnorm(e.p).includes(a))))||null;
 }
 const gok=t=>t&&t.id&&t.is_playable!==false&&t.duration_ms>90000&&!/karaoke|instrumental|tribute|cover|remix|sped up|slowed|live at|live from/i.test(t.name+' '+(t.album?.name||''));
-async function gSearchQ(q,off){const j=await api('/search?type=track&market=US&limit=10&offset='+(off||0)+'&q='+encodeURIComponent(q));return j?.tracks?.items||[]}
+/* Game searches go one at a time with a short gap. Firing many at once made Spotify say
+   "slow down", which then blocked every search (and the game) for up to a minute. */
+let gQ=Promise.resolve(),gLastReq=0;
+function gSearchQ(q,off){
+  const run=async()=>{
+    const wait=Math.max(0,gLastReq+350-Date.now(),backoff-Date.now());if(wait)await new Promise(r=>setTimeout(r,Math.min(wait,15000)));
+    gLastReq=Date.now();
+    try{const j=await api('/search?type=track&market=US&limit=10&offset='+(off||0)+'&q='+encodeURIComponent(q),{force:true});return j?.tracks?.items||[]}
+    catch(e){if(e.status===429){await new Promise(r=>setTimeout(r,Math.max(2000,backoff-Date.now())));return[]}throw e}
+  };
+  const p=gQ.then(run,run);gQ=p.catch(()=>{});return p;
+}
 /* fill the song pool in the background so rounds start instantly */
 /* Two ways to find songs, run side by side for speed:
    1) start from the Billboard list (guaranteed US hits) and ask Spotify for that exact song,
@@ -2213,7 +2224,7 @@ function gCacheAdd(key,t,y){
 }
 function gCacheLoad(){
   const decs=gDecs(),gens=gsel.gen.length&&!GM.noGenre?gsel.gen:['any'],rec=gRecent(),out=[];
-  for(const g of gens)for(const d of decs)for(const x of J.get('dk_ghits:'+g+'|'+d,[]))if(!rec.has(x.id)&&!GM.used.has(x.id))out.push({t:x,h:{y:x.y,t:x.name,a:(x.artists||[])[0]?.name||'',p:''}});
+  for(const g of gens)for(const d of decs)for(const x of J.get('dk_ghits:'+g+'|'+d,[]).concat(gens[0]!=='any'&&J.get('dk_ghits:'+g+'|'+d,[]).length<4?J.get('dk_ghits:any|'+d,[]):[]))if(!rec.has(x.id)&&!GM.used.has(x.id))out.push({t:x,h:{y:x.y,t:x.name,a:(x.artists||[])[0]?.name||'',p:''}});
   return out.sort(()=>Math.random()-.5);
 }
 function gAddHit(t,h,key){
@@ -2228,19 +2239,19 @@ async function gFill(gen){
   const decs=gDecs(),useG=gsel.gen.length&&!GM.noGenre,jobs=[],rec=gRecent();
   const pickG=()=>useG?GGEN.find(x=>x[0]===gsel.gen[Math.floor(Math.random()*gsel.gen.length)]):null;
   /* 1) Billboard hits, checked against the genre by Spotify */
-  for(let k=0;k<6;k++){
+  for(let k=0;k<(useG?1:3);k++){
     const d=decs[Math.floor(Math.random()*decs.length)],L=HOT.byDec[d]||[];if(!L.length)continue;
     const e=L[Math.floor(Math.random()*L.length)];if(GM.used.has(gnorm(e.t)))continue;
     const g=pickG();
     jobs.push(gSearchQ(`track:"${gTitleQ(e.t)}" artist:"${e.a.replace(/"/g,'')}"`+(g?` genre:"${g[2]}"`:''),0).then(items=>{
-      const t=items.find(t=>gnorm(t.name)===gnorm(e.t)&&(t.artists||[]).some(a=>gnorm(e.p).includes(gnorm(a.name))||gnorm(a.name)===gnorm(e.a)));
+      const tn=gnorm(e.t),t=items.find(t=>{const n=gnorm(t.name);return n&&(n===tn||n.startsWith(tn)||tn.startsWith(n))&&(t.artists||[]).some(a=>gnorm(e.p).includes(gnorm(a.name))||gnorm(a.name)===gnorm(e.a))});
       return t?[{t,h:e,key:(g?g[0]:'any')+'|'+d}]:[];
     }));
   }
   /* 2) genre + year search, kept only if it's a Billboard hit */
   if(useG)for(let k=0;k<2;k++){
     const g=pickG(),d=decs[Math.floor(Math.random()*decs.length)];
-    jobs.push(gSearchQ(`genre:"${g[2]}" year:${d}-${d+9}`,Math.floor(Math.random()*(GM.widen>=1?45:16))*10).then(items=>items.map(t=>{const h=gHit(t);return h?{t,h,key:g[0]+'|'+Math.floor(h.y/10)*10}:null}).filter(Boolean)));
+    jobs.push(gSearchQ(`genre:"${g[2]}" year:${d}-${d+9}`,Math.floor(Math.random()*(GM.widen>=1?30:16))*10).then(items=>items.map(t=>{const h=gHit(t);return h?{t,h,key:g[0]+'|'+Math.floor(h.y/10)*10}:null}).filter(Boolean)));
   }
   const res=await Promise.allSettled(jobs);if(gen!==GM.fillGen)return 0;
   let added=0,hits=0;
@@ -2259,6 +2270,7 @@ function gStartFill(){
       if(++GM.tries>40)return; /* nothing more to find: stop asking Spotify */
       if(n>=1){misses=0;continue}
       misses+=n?.5:1; /* only repeats found counts half: the picks still have songs, we just keep landing on the same ones */
+      if(!GM.pool.length&&misses>=2&&gsel.gen.length&&!GM.noGenre){GM.noGenre=true;misses=0;continue} /* nothing at all yet: go straight to well-known hits */
       if(misses<4)continue;
       /* only widen when your picks have really run dry: first dig deeper in the same decades (quietly),
          then nearby decades, then other genres */
@@ -2276,7 +2288,7 @@ async function gPrepare(){
   if(!GM.pool.length&&!GM.topping)gStartFillKeep();
   for(let k=0;k<150&&!GM.pool.length;k++){
     await new Promise(r=>setTimeout(r,200));
-    if(k===15&&gsel.gen.length&&!GM.noGenre){GM.noGenre=true;toast('Mixing in other big US hits from those years')}
+    if(k===8&&gsel.gen.length&&!GM.noGenre){GM.noGenre=true;toast('Mixing in other big US hits from those years')}
     if(k===30&&!(GM.widen>=2)&&gsel.dec.length){GM.widen=2;toast('Adding hits from nearby decades')}
     if(k===45)GM.anyDec=true;
     if(k%5===4&&!GM.topping)gStartFillKeep();
