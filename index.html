@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="icons/icon-32.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Baloo+2:wght@600;800&family=Barlow+Condensed:wght@600;700;800&family=Audiowide&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Baloo+2:wght@600;800&family=Barlow+Condensed:wght@600;700;800&family=Audiowide&family=VT323&display=swap" rel="stylesheet">
 <script>try{const o=JSON.parse(localStorage.getItem('dk_opt')||'{}');if(o.skin)document.documentElement.dataset.skin=o.skin}catch(e){}</script>
 <style>
 /* Decks v3. Skins change these variables; the layout stays the same. */
@@ -447,6 +447,7 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
   <div class="box">
     <h3 style="margin-top:6px">Look</h3>
     <div class="skins" id="skins"></div>
+    <label class="opt"><span>Classic style<small>The older look: rounder corners and glowing decks</small></span><input type="checkbox" id="oClassic"></label>
     <h3>Background photo</h3>
     <div class="btnrow"><label class="ghost filebtn" for="bgFile">Choose a photo</label><input type="file" id="bgFile" accept="image/*" hidden><button id="bgClr" class="ghost">Remove</button></div>
     <label class="opt"><span>Behind the decks</span><input type="checkbox" id="bgDecks"></label>
@@ -548,6 +549,49 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
 .dcount:empty{display:none}
 #cardS .box{text-align:center}
 #cardImg{max-width:100%;max-height:62vh;border-radius:14px;box-shadow:0 20px 50px #0008}
+</style>
+<style id="proStyle">
+/* ======= Pro look: modelled on DJ hardware and pro DJ software (Rekordbox/Serato/Traktor) =======
+   Flat dark panels, hairline borders, small corners, no glows or glass, tiny all-caps labels,
+   monospace readouts, underline tabs. Colours still come from the chosen look. */
+@property --live{syntax:'<color>';inherits:true;initial-value:#f3f3f5}
+:root{--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--live:var(--ink);transition:--live .9s ease}
+html.pro:not([data-skin=pocket]){--r:8px;--br:5px}
+html.pro:not([data-skin=pocket]) body{background:var(--bg)}
+html.pro[data-skin=chameleon] body{background:linear-gradient(180deg,color-mix(in srgb,var(--live) 10%,var(--bg)) 0,var(--bg) 420px) fixed}
+html.pro:not([data-skin=pocket]) .deck,html.pro:not([data-skin=pocket]) .mix{box-shadow:none;border-color:var(--deckLine)}
+html.pro:not([data-skin=pocket]) .deck.live{box-shadow:none;border-color:var(--deckLine);border-top:3px solid var(--c)}
+html.pro:not([data-skin=pocket]) .deck::before{display:none}
+html.pro:not([data-skin=pocket]) .badge{border-radius:4px;box-shadow:none;font-family:var(--mono);font-size:15px}
+html.pro:not([data-skin=pocket]) .st{border-radius:3px;font:700 10px/1 var(--mono);letter-spacing:.12em;padding:5px 7px}
+html.pro:not([data-skin=pocket]) .meta b{font-weight:700;letter-spacing:-.01em}
+html.pro .bpm,html.pro .phr,html.pro .tm,html.pro .setclock,html.pro .dcount,html.pro #pEl,html.pro #pRm{font-family:var(--mono);letter-spacing:0}
+html.pro .bpm,html.pro .phr{font-size:11px}
+html.pro:not([data-skin=pocket]) .plat{border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff0d}
+html.pro:not([data-skin=pocket]) button,html.pro:not([data-skin=pocket]) .btn{box-shadow:none}
+html.pro:not([data-skin=pocket]) .cues button.on{box-shadow:none}
+html.pro:not([data-skin=pocket]) .ss,html.pro:not([data-skin=pocket]) .tap,html.pro .spd button{font-family:var(--mono);font-size:11px;letter-spacing:.08em}
+html.pro .lab,html.pro .glbl,html.pro .box h3{font:700 10px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--deckDim)}
+html.pro:not([data-skin=pocket]) .lcd{border-radius:4px;box-shadow:none;border-color:var(--deckLine)}
+html.pro .lcd b{font-family:var(--mono);font-size:13px}
+html.pro:not([data-skin=pocket]) .pads button{border-radius:4px}
+html.pro #xfHint{display:none}
+html.pro:not([data-skin=pocket]) .tr button{border-radius:5px}
+html.pro #pp{background:var(--live);color:var(--bg)}
+html.pro[data-skin=chameleon] #pp{color:#0a0a0c}
+/* underline tabs, like a DJ app's browser */
+html.pro .tabs{gap:0;border-bottom:1px solid var(--deckLine);margin:14px 4px 10px}
+html.pro .tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;min-height:40px;padding:0 14px;color:var(--dim);font:700 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;margin-bottom:-1px}
+html.pro .tabs button.on{background:none;color:var(--ink);border-bottom-color:var(--live)}
+html.pro .tabs .sum{font-family:var(--mono);font-size:11px}
+/* header: plain wordmark, flat buttons */
+html.pro .logo{font:700 15px/1 var(--mono);letter-spacing:.32em}
+html.pro .logo i{color:inherit}
+@media(max-width:520px){html.pro .logo{letter-spacing:.16em;font-size:14px}}
+html.pro .logo::after{content:"";display:inline-block;width:7px;height:7px;margin-left:2px;background:var(--live);vertical-align:1px}
+html.pro:not([data-skin=pocket]) .sheet{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+html.pro .dot.on,html.pro .on .dot{box-shadow:none}
+html.pro .live .lamp,html.pro .tail .lamp{box-shadow:0 0 6px #ffcf6b}
 </style>
 <div id="ubg" hidden></div>
 <div id="party" hidden role="dialog" aria-label="Party screen"><div id="pUbg" hidden></div><img id="pBg" alt=""><canvas id="pFx" aria-hidden="true"></canvas><div class="ptop"><button id="pGear" aria-label="Party screen settings" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1L11 21h4l.4-2.9a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><div class="pmenu" id="pMenu" hidden><button id="pMode">Visuals: Album</button><button id="pLyrB">Lyrics: On</button><button id="pAnimB">Mix: Melt</button><button id="pWrong" title="Hide lyrics for this song">Wrong lyrics</button><button id="pAnimQ">Animation: Balanced</button><button id="pGameB">🎵 Guess the Tune</button></div></div><button id="pX">Exit</button>
@@ -705,7 +749,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.7.5';
+const APP_VERSION='3.8';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -725,7 +769,7 @@ const ICON_PAUSE='<svg class="i" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3800)}
 
 /* ================= Options ================= */
-const OPT=Object.assign({skin:'studio',fx:true,meter:true,scrub:true,scrSnd:true,wake:true,offset:0,quant:true,lights:true,autoBpm:true,req:false,pmode:'album',lyrics:true,lyrOff:0,manim:'melt',reqCd:90,anim:'balanced',bgDecks:true,bgParty:false,bgDim:50},J.get('dk_opt',{}));
+const OPT=Object.assign({skin:'studio',fx:true,meter:true,scrub:true,scrSnd:true,wake:true,offset:0,quant:true,lights:true,autoBpm:true,req:false,pmode:'album',lyrics:true,lyrOff:0,manim:'melt',reqCd:90,anim:'balanced',classic:false,bgDecks:true,bgParty:false,bgDim:50},J.get('dk_opt',{}));
 const saveOpt=()=>J.set('dk_opt',OPT);
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -870,8 +914,8 @@ for(const s of ['a','b']){
   initScratch(d);
 }
 function applyOpt(){
-  document.documentElement.dataset.skin=OPT.skin;
-  if(OPT.skin!=='chameleon')for(const v of['--a','--b','--glow'])document.documentElement.style.removeProperty(v);
+  document.documentElement.dataset.skin=OPT.skin;document.documentElement.classList.toggle('pro',!OPT.classic);
+  if(OPT.skin!=='chameleon')for(const v of['--a','--b','--glow','--live'])document.documentElement.style.removeProperty(v);
   const sk=SKINS.find(s=>s.id===OPT.skin)||SKINS[0];
   document.querySelector('meta[name=theme-color]').content=sk.bg;
   $('#mix').classList.toggle('nofx',!OPT.fx);$('#mix').classList.toggle('nometer',!OPT.meter);
@@ -898,7 +942,7 @@ async function chameleon(s){
   const col=await coverColor(url);if(!col||OPT.skin!=='chameleon'||(d.track?.album?.images||[]).slice(-1)[0]?.url!==url)return;
   const cv=document.createElement('canvas').getContext('2d');cv.fillStyle=col;const hex=cv.fillStyle; /* normalise to #rrggbb for the canvas code */
   document.documentElement.style.setProperty(s==='a'?'--a':'--b',hex);d.col=hex;d._wk=null;
-  if(s===live)document.documentElement.style.setProperty('--glow',`color-mix(in srgb,${hex} 22%,#0a0a0c)`);
+  if(s===live){document.documentElement.style.setProperty('--glow',`color-mix(in srgb,${hex} 22%,#0a0a0c)`);document.documentElement.style.setProperty('--live',hex)}
   if(s!==live&&!(tail&&tail.s===s))drawWave(d,0,null);
 }
 
@@ -1845,13 +1889,13 @@ function renderSkins(){
 $('#skins').addEventListener('click',e=>{const b=e.target.closest('.skin');if(!b)return;OPT.skin=b.dataset.id;saveOpt();applyOpt();renderSkins();for(const s of ['a','b'])if(s!==live&&!(tail&&tail.s===s))drawWave(D[s],0,null)});
 function openLook(){
   renderSkins();
-  $('#oFx').checked=OPT.fx;$('#oMeter').checked=OPT.meter;$('#oScrub').checked=OPT.scrub;$('#oScrSnd').checked=OPT.scrSnd;$('#oWake').checked=OPT.wake;$('#oLights').checked=OPT.lights;$('#oAnim').value=OPT.anim||'balanced';$('#oQuant').checked=OPT.quant;$('#oAuto').checked=OPT.autoBpm;
+  $('#oFx').checked=OPT.fx;$('#oMeter').checked=OPT.meter;$('#oScrub').checked=OPT.scrub;$('#oScrSnd').checked=OPT.scrSnd;$('#oWake').checked=OPT.wake;$('#oLights').checked=OPT.lights;$('#oClassic').checked=!!OPT.classic;$('#oAnim').value=OPT.anim||'balanced';$('#oQuant').checked=OPT.quant;$('#oAuto').checked=OPT.autoBpm;
   $('#oLyr').value=OPT.lyrOff||0;$('#oLyrV').textContent=((OPT.lyrOff||0)/1000).toFixed(1)+'s';
   $('#oOff').value=OPT.offset;$('#oOffV').textContent=OPT.offset+'s';
   $('#look').hidden=false;
 }
 $('#lookB').addEventListener('click',openLook);$('#lX').addEventListener('click',()=>{$('#look').hidden=true});
-for(const[id,key]of[['oFx','fx'],['oMeter','meter'],['oScrub','scrub'],['oScrSnd','scrSnd'],['oWake','wake'],['oLights','lights'],['oQuant','quant'],['oAuto','autoBpm']])$('#'+id).addEventListener('change',e=>{OPT[key]=e.target.checked;saveOpt();applyOpt();for(const k in BPMC)delete BPMC[k];for(const x of['a','b'])setBpmLabel(D[x]);if(key==='autoBpm'&&OPT.autoBpm&&pl.tracks.length)prefetchBpms(pl.tracks);if(key==='wake'&&!OPT.wake&&wl){wl.release();wl=null}});
+for(const[id,key]of[['oFx','fx'],['oMeter','meter'],['oScrub','scrub'],['oScrSnd','scrSnd'],['oWake','wake'],['oLights','lights'],['oClassic','classic'],['oQuant','quant'],['oAuto','autoBpm']])$('#'+id).addEventListener('change',e=>{OPT[key]=e.target.checked;saveOpt();applyOpt();for(const k in BPMC)delete BPMC[k];for(const x of['a','b'])setBpmLabel(D[x]);if(key==='autoBpm'&&OPT.autoBpm&&pl.tracks.length)prefetchBpms(pl.tracks);if(key==='wake'&&!OPT.wake&&wl){wl.release();wl=null}});
 $('#oLyr').addEventListener('input',e=>{OPT.lyrOff=+e.target.value;$('#oLyrV').textContent=(OPT.lyrOff/1000).toFixed(1)+'s';saveOpt()});
 $('#oOff').addEventListener('input',e=>{OPT.offset=+e.target.value;$('#oOffV').textContent=OPT.offset+'s';saveOpt();mxCache={};renderList()});
 $('#forget').addEventListener('click',()=>{LS.keys().filter(k=>k.startsWith('dk_mx')).forEach(LS.del);mxCache={};renderList();toast('Transitions cleared. They\'ll be learned again as you play')});
