@@ -603,7 +603,7 @@ html.pro .live .lamp,html.pro .tail .lamp{box-shadow:0 0 6px #ffcf6b}
       <p class="gsub">Pick genres and decades. Songs play from the hook and everyone races to name them.</p>
       <div class="glbl">Genre <small>(pick any)</small></div><div class="gchips" id="gGen"></div>
       <div class="glbl">Decade <small>(pick any)</small></div><div class="gchips" id="gDec"></div>
-      <div class="grow"><label>Rounds <select id="gRounds"><option>5</option><option selected>10</option><option>20</option></select></label><label>Time <select id="gTime"><option value="15">15s</option><option value="20" selected>20s</option><option value="30">30s</option></select></label><label class="gchk"><input type="checkbox" id="gMe" checked> I'm playing on this screen</label></div>
+      <div class="grow"><label>Rounds <select id="gRounds"><option>5</option><option selected>10</option><option>20</option></select></label><label>Time <select id="gTime"><option value="15">15s</option><option value="20" selected>20s</option><option value="30">30s</option></select></label><label class="gchk"><input type="checkbox" id="gMe" checked> I'm playing on this screen</label><label>Songs from <select id="gSrc"><option value="deezer">Deezer (no Spotify limits)</option><option value="spotify">Spotify</option></select></label></div>
       <div class="glbl">Players <small id="gJoinHint">Friends scan the code to join on their phones</small></div><div class="gplayers" id="gLobby"></div>
       <div class="grow"><button id="gStart" class="gbig">Start game</button><button id="gCancel">Cancel</button></div>
     </div>
@@ -749,7 +749,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.8';
+const APP_VERSION='3.9';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -2217,7 +2217,7 @@ const gsel=J.get('dk_game',{gen:['hip-hop'],dec:[2000,2010],rounds:10,time:20,me
 function gRenderSetup(){
   $('#gGen').innerHTML=GGEN.map(([k,l])=>`<button data-g="${k}" class="${gsel.gen.includes(k)?'on':''}">${esc(l)}</button>`).join('')+`<button data-g="*" class="${!gsel.gen.length?'on':''}">Any</button>`;
   $('#gDec').innerHTML=GDEC.map(([y,l])=>`<button data-d="${y}" class="${gsel.dec.includes(y)?'on':''}">${l}</button>`).join('')+`<button data-d="*" class="${!gsel.dec.length?'on':''}">Any</button>`;
-  $('#gRounds').value=String(gsel.rounds);$('#gTime').value=String(gsel.time);$('#gMe').checked=gsel.me!==false;
+  $('#gSrc').value=gsel.src||'deezer';$('#gRounds').value=String(gsel.rounds);$('#gTime').value=String(gsel.time);$('#gMe').checked=gsel.me!==false;
   gRenderLobby();
 }
 function gRenderLobby(){const ps=[...GM.players.values()].filter(p=>p.id!=='host');$('#gLobby').innerHTML=ps.length?ps.map(p=>`<span>${esc(p.name)}</span>`).join(''):'<span style="background:none;color:#fff8;font-weight:500">No phones yet. You can still play here.</span>'}
@@ -2225,6 +2225,7 @@ $('#gGen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#gDec').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.d;if(k==='*')gsel.dec=[];else{const y=+k,i=gsel.dec.indexOf(y);i>=0?gsel.dec.splice(i,1):gsel.dec.push(y)}J.set('dk_game',gsel);gRenderSetup();gFillSoon()});
 for(const[id,k]of[['gRounds','rounds'],['gTime','time']])$('#'+id).addEventListener('change',e=>{gsel[k]=+e.target.value;J.set('dk_game',gsel)});
 $('#gMe').addEventListener('change',e=>{gsel.me=e.target.checked;J.set('dk_game',gsel)});
+$('#gSrc').addEventListener('change',e=>{gsel.src=e.target.value;J.set('dk_game',gsel);gFillSoon()});
 
 /* ---- US hits only: every answer must be a Billboard Hot 100 hit (top 10, or top 40 for 10+ weeks)
    from the picked decade. Spotify's genre filter picks the style; the Billboard list (hot100.json,
@@ -2246,8 +2247,39 @@ function gHit(t){
 }
 const gok=t=>t&&t.id&&t.is_playable!==false&&t.duration_ms>90000&&!/karaoke|instrumental|tribute|cover|remix|sped up|slowed|live at|live from/i.test(t.name+' '+(t.album?.name||''));
 async function gSearchQ(q,off){if(Date.now()<backoff)return[];const j=await api('/search?type=track&market=US&limit=10&offset='+(off||0)+'&q='+encodeURIComponent(q));return j?.tracks?.items||[]}
+/* ---- Deezer source: 30-second previews play right here (the iPad/TV), and Deezer's free public
+   search has nothing to do with Spotify's limits. Billboard list first, then Deezer for the song,
+   and the album's genre to match your picks. Requests go one at a time, well under Deezer's limit. ---- */
+const gTitleQ=t=>String(t).replace(/\s*[(\[][^)\]]*[)\]]/g,'').replace(/["]/g,'').trim();
+const gDz=()=>(gsel.src||'deezer')==='deezer';
+const DZG={'hip-hop':['rap','hip'],rap:['rap','hip'],rnb:['r&b','rnb','soul'],pop:['pop'],rock:['rock'],country:['country'],edm:['electro','dance'],dance:['dance','electro'],latin:['latin'],reggaeton:['latin','reggaeton'],indie:['alternative','indie'],alt:['alternative','rock'],metal:['metal'],soul:['soul','funk','r&b'],jazz:['jazz'],kpop:['k-pop','asian'],afro:['african','afro']};
+let dzQ=Promise.resolve(),dzLast=0;
+function dzCall(path){const run=async()=>{const w=Math.max(0,dzLast+160-Date.now());if(w)await new Promise(r=>setTimeout(r,w));dzLast=Date.now();return jsonp('https://api.deezer.com/'+path)};const p=dzQ.then(run,run);dzQ=p.catch(()=>{});return p}
+async function gFillDz(gen){
+  await loadHot();
+  const decs=gDecs(),useG=gsel.gen.length&&!GM.noGenre;let added=0;
+  for(let k=0;k<4;k++){
+    if(gen!==GM.fillGen)return 0;
+    const d=decs[Math.floor(Math.random()*decs.length)],L=HOT.byDec[d]||[];if(!L.length)continue;
+    const e=L[Math.floor(Math.random()*L.length)],tn=gnorm(e.t);
+    if(GM.used.has(tn)||GM.pool.some(x=>gnorm(x.t.name)===tn))continue;
+    let r;try{r=await dzCall('search?limit=5&q='+encodeURIComponent(`artist:"${e.a.replace(/"/g,'')}" track:"${gTitleQ(e.t)}"`))}catch(err){continue}
+    const x=(r?.data||[]).find(x=>{const n=gnorm(x.title);return x.preview&&n&&(n===tn||n.startsWith(tn)||tn.startsWith(n))&&(gnorm(e.p).includes(gnorm(x.artist?.name))||gnorm(x.artist?.name)===gnorm(e.a))});
+    if(!x)continue;
+    if(useG){
+      let al;try{al=await dzCall('album/'+x.album.id)}catch(err){continue}
+      const gs=(al?.genres?.data||[]).map(g=>String(g.name).toLowerCase()).join(' ');
+      if(!gsel.gen.some(k=>(DZG[k]||[k]).some(w=>gs.includes(w))))continue;
+    }
+    if(GM.pool.length>=10)continue;
+    const t={id:'dz'+x.id,dz:x.id,name:x.title_short||x.title,artists:[{name:x.artist?.name||e.a}],album:{images:[{url:x.album?.cover_xl||x.album?.cover_big||''}]},duration_ms:(x.duration||200)*1000,is_playable:true};
+    GM.pool.push({t,h:e});added++;
+  }
+  return added;
+}
 /* fill the song pool in the background so rounds start instantly */
 async function gFill(gen){
+  if(gDz())return gFillDz(gen);
   await loadHot();
   const decs=gDecs(),want=[];
   if(gsel.gen.length&&!GM.noGenre){
@@ -2268,7 +2300,7 @@ async function gFill(gen){
 let gFillT=0;const gFillSoon=()=>{clearTimeout(gFillT);gFillT=setTimeout(gStartFill,700)}; /* wait until you stop tapping picks */
 const gRemember=()=>{};
 function gStartFill(){
-  const gen=GM.fillGen=(GM.fillGen||0)+1;GM.pool=[];GM.noGenre=false;GM.sig=JSON.stringify([gsel.gen,gsel.dec]);let misses=0;
+  const gen=GM.fillGen=(GM.fillGen||0)+1;GM.pool=[];GM.noGenre=false;GM.sig=JSON.stringify([gsel.gen,gsel.dec,gsel.src]);let misses=0;
   const loop=async()=>{
     while(GM.fillGen===gen&&GM.pool.length<6){
       let n=0;try{n=await gFill(gen)}catch(e){if(e.status===401||e.status===403)return;await new Promise(r=>setTimeout(r,1500))}
@@ -2301,6 +2333,9 @@ function gStartFillKeep(){ /* top up without throwing away what's already found 
   if(GM.topping)return;GM.topping=true;const gen=GM.fillGen;
   (async()=>{try{for(let k=0;k<3&&GM.pool.length<6&&GM.fillGen===gen;k++){await gFill(gen);await new Promise(r=>setTimeout(r,900))}}catch(e){}GM.topping=false})();
 }
+/* one audio player for Deezer previews; your tap on Start unlocks sound (iPhone/iPad need a tap first) */
+const gAud=new Audio();gAud.preload='auto';
+function gUnlock(){try{gAud.muted=true;gAud.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';const p=gAud.play();if(p)p.then(()=>{gAud.pause();gAud.muted=false}).catch(()=>{gAud.muted=false});else gAud.muted=false}catch(e){gAud.muted=false}}
 const gSend=m=>fetch(RQ_BASE+reqTopic()+'g',{method:'POST',body:JSON.stringify({gid:GM.gid,...m})}).catch(()=>{});
 const gBoard=()=>[...GM.players.values()].sort((a,b)=>b.score-a.score);
 const gBoardMsg=()=>gBoard().slice(0,15).map(p=>({id:p.id,n:p.name,s:p.score,g:p.gain||0}));
@@ -2317,16 +2352,17 @@ function openGame(){
 }
 function gShowQr(on){window.__gqr=on;renderReqCodes()}
 async function gStart(){
-  if(!S.device){toast('Start playing something first so the game knows which speaker to use');return}
+  if(!gDz()&&!S.device){toast('Start playing something first so the game knows which speaker to use');return}
   GM.cfg={rounds:gsel.rounds,time:gsel.time*1000};
   if(gsel.me!==false)GM.players.set('host',{id:'host',name:'You',score:0,streak:0,best:0});
   GM.saved=S.track?{ctx:S.ctx?.uri||null,uri:S.track.uri,pos:Math.round(curPos()),playing:S.playing}:null;
-  if(GM.sig!==JSON.stringify([gsel.gen,gsel.dec]))gStartFill();
+  if(GM.sig!==JSON.stringify([gsel.gen,gsel.dec,gsel.src]))gStartFill();
   GM.on=true;GM.n=0;GM.phase='loading';cancelTail();
+  if(gDz()&&S.playing)api('/me/player/pause',{method:'PUT',force:true}).catch(()=>{}); /* quiet Spotify while previews play here */
   $('#gSetup').hidden=true;$('#gStart').disabled=false;
   gNext();
 }
-$('#gStart').addEventListener('click',async()=>{$('#gStart').disabled=true;await gStart();$('#gStart').disabled=false});
+$('#gStart').addEventListener('click',async()=>{gUnlock();$('#gStart').disabled=true;await gStart();$('#gStart').disabled=false});
 $('#gCancel').addEventListener('click',()=>gQuit(false));
 async function gNext(){
   clearTimeout(GM.timer);
@@ -2343,7 +2379,13 @@ async function gNext(){
   const dur=r.track.duration_ms,pos=Math.max(0,Math.min(dur-GM.cfg.time-15000,40000+Math.floor(Math.random()*20000)));
   GM.cur={...r,answers:new Map(),start:0};
   (GM.hist=GM.n===1?[]:GM.hist||[]).push({ans:r.track.name,opts:r.opts.map(o=>o.name)});
-  await play({uris:[r.track.uri],position_ms:pos});
+  if(r.track.dz){
+    /* fresh preview link right before playing (Deezer's links expire) */
+    let url=null;try{const tr=await dzCall('track/'+r.track.dz);url=tr?.preview||null}catch(e){}
+    if(!GM.on)return;
+    if(!url){GM.n--;return gNext()}
+    try{gAud.src=url;gAud.currentTime=0;await gAud.play()}catch(e){toast("Tap Start again to allow sound");GM.n--;return gEnd(true)}
+  }else await play({uris:[r.track.uri],position_ms:pos});
   if(!GM.on)return;
   GM.cur.start=Date.now();GM.phase='round';
   $('#gRec').className='grec';$('#gTitle').textContent='Name that tune';
@@ -2405,6 +2447,7 @@ function gEnd(early){
   GM.phase='end';gShowBoard(true);
 }
 async function gQuit(restore){
+  try{gAud.pause()}catch(e){}
   clearTimeout(GM.timer);const was=GM.on;GM.on=false;GM.phase='';GM.cur=null;GM.next=null;GM.fillGen=(GM.fillGen||0)+1;GM.pool=[];
   $('#party').classList.remove('game');$('#pGame').hidden=true;gShowQr(false);partyId=null;
   if(!OPT.req)stopReqListen();
@@ -2415,7 +2458,7 @@ async function gQuit(restore){
     toast('Back to your set');
   }
 }
-$('#gAgain').addEventListener('click',()=>{gStartFillKeep();for(const p of GM.players.values()){p.score=0;p.streak=0;p.best=0;p.gain=0}GM.n=0;GM.used=new Set();GM.on=true;$('#gBoard').hidden=true;gNext()});
+$('#gAgain').addEventListener('click',()=>{gUnlock();gStartFillKeep();for(const p of GM.players.values()){p.score=0;p.streak=0;p.best=0;p.gain=0}GM.n=0;GM.used=new Set();GM.on=true;$('#gBoard').hidden=true;gNext()});
 $('#gDone').addEventListener('click',()=>gQuit(true));
 /* messages from phones */
 function gOnMsg(m){
