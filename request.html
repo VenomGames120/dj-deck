@@ -167,6 +167,14 @@ $('#res').addEventListener('click',async e=>{
   }catch(err){b.disabled=false;b.textContent='Request';say("Couldn't send that. Check your connection and try again.")}
 });
 }
+
+/* iPhone/iPad: after the keyboard or a picker (like Rounds/Time) closes, Safari can leave the page
+   shifted, so taps land above where buttons are drawn. Nudge the page so it lines back up. */
+(()=>{const realign=()=>{const a=document.activeElement;if(a&&a.matches&&a.matches('input,select,textarea'))return;const y=window.scrollY;window.scrollTo(window.scrollX,y+1);window.scrollTo(window.scrollX,y)};
+  document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('input,select,textarea')){setTimeout(realign,60);setTimeout(realign,400)}});
+  document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('select'))setTimeout(realign,150)});
+  if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(realign,100));
+  window.addEventListener('orientationchange',()=>setTimeout(realign,400));})();
 </script>
 </body>
 </html>
