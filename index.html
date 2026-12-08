@@ -445,7 +445,7 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
     <label class="opt"><span>Scrub by turning the record<small>Turn the live record to search through the song. Off = scratch sound only</small></span><input type="checkbox" id="oScrub"></label>
     <label class="opt"><span>Scratch sound when you touch a record</span><input type="checkbox" id="oScrSnd"></label>
     <label class="opt"><span>Keep screen awake</span><input type="checkbox" id="oWake"></label>
-    <label class="opt"><span>Battery saver<small>Smoother is 30 frames a second; this drops to 15 and simplifies party visuals. Uses less battery and keeps the iPad cooler</small></span><input type="checkbox" id="oEco"></label>
+    <label class="opt"><span>Animation<small>Full: everything as smooth as the screen allows (best when charging). Balanced: records spin smooth, the rest updates a bit less, saving battery. Battery saver: lowest heat and drain</small></span><select id="oAnim"><option value="full">Full</option><option value="balanced">Balanced</option><option value="saver">Battery saver</option></select></label>
     <label class="opt"><span>Beat lights<small>Lamp, strobe and glow pulse on the beat, with a bar counter</small></span><input type="checkbox" id="oLights"></label>
     <label class="opt"><span>FX wait for the beat<small>Pads wait for the next beat, bar or phrase. Tap a blinking pad to cancel</small></span><input type="checkbox" id="oQuant"></label>
     <label class="opt"><span>Automatic BPM<small>From Deezer's free music database. A tapped BPM always wins</small></span><input type="checkbox" id="oAuto"></label>
@@ -536,7 +536,7 @@ code{display:block;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink
 #cardS .box{text-align:center}
 #cardImg{max-width:100%;max-height:62vh;border-radius:14px;box-shadow:0 20px 50px #0008}
 </style>
-<div id="party" hidden role="dialog" aria-label="Party screen"><img id="pBg" alt=""><canvas id="pFx" aria-hidden="true"></canvas><div class="ptop"><button id="pGear" aria-label="Party screen settings" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1L11 21h4l.4-2.9a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><div class="pmenu" id="pMenu" hidden><button id="pMode">Visuals: Album</button><button id="pLyrB">Lyrics: On</button><button id="pAnimB">Mix: Melt</button><button id="pWrong" title="Hide lyrics for this song">Wrong lyrics</button></div></div><button id="pX">Exit</button>
+<div id="party" hidden role="dialog" aria-label="Party screen"><img id="pBg" alt=""><canvas id="pFx" aria-hidden="true"></canvas><div class="ptop"><button id="pGear" aria-label="Party screen settings" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1L11 21h4l.4-2.9a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><div class="pmenu" id="pMenu" hidden><button id="pMode">Visuals: Album</button><button id="pLyrB">Lyrics: On</button><button id="pAnimB">Mix: Melt</button><button id="pWrong" title="Hide lyrics for this song">Wrong lyrics</button><button id="pAnimQ">Animation: Balanced</button></div></div><button id="pX">Exit</button>
   <div id="pQr" hidden><figure id="pqReq"><div class="qr" id="qrReqP"></div>Request a song</figure><figure id="pqJam" hidden><div class="qr" id="qrJamP"></div>Join the Jam</figure></div>
   <div id="pFlash"></div><div id="pCount" aria-live="off"></div>
   <div class="pwrap"><div class="artbox" id="artbox"><img id="pArt" alt=""><canvas id="pMelt" hidden></canvas><div id="pMixing" hidden></div></div><div class="ptx"><div id="pPhr"></div><h1 id="pT">Nothing playing</h1><p id="pA"></p>
@@ -624,7 +624,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.5.1';
+const APP_VERSION='3.5.2';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -644,7 +644,7 @@ const ICON_PAUSE='<svg class="i" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3800)}
 
 /* ================= Options ================= */
-const OPT=Object.assign({skin:'studio',fx:true,meter:true,scrub:true,scrSnd:true,wake:true,offset:0,quant:true,lights:true,autoBpm:true,req:false,pmode:'album',lyrics:true,lyrOff:0,manim:'melt',reqCd:90,eco:false},J.get('dk_opt',{}));
+const OPT=Object.assign({skin:'studio',fx:true,meter:true,scrub:true,scrSnd:true,wake:true,offset:0,quant:true,lights:true,autoBpm:true,req:false,pmode:'album',lyrics:true,lyrOff:0,manim:'melt',reqCd:90,anim:'balanced'},J.get('dk_opt',{}));
 const saveOpt=()=>J.set('dk_opt',OPT);
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -736,12 +736,14 @@ const MX={
 };
 function mixInfo(t,next){
   if(!t)return{mix:0,known:false};
+  /* a queued song, or the song right before one, has no custom mix: Spotify just plays it to the end */
+  if(cuedIds.has(t.id)||(next&&cuedIds.has(next.id)))return{mix:t.duration_ms,known:true,plain:true};
   const m=MX.get(t.id,next?.id);
   if(m!=null&&m>0&&m<=t.duration_ms+500)return{mix:Math.max(1000,Math.min(m,t.duration_ms)-OPT.offset*1000),known:true};
   return{mix:Math.max(t.duration_ms*0.5,t.duration_ms-UNKNOWN_ZONE),known:false};
 }
 const liveMix=()=>mixInfo(S.track,tail?D.pending:D[other()].track);
-const seekMax=()=>{const m=liveMix();return m.known?Math.max(0,m.mix-Math.max(SAFE,mixLead()-MIX_LEAD+SAFE)):m.mix};
+const seekMax=()=>{const m=liveMix();if(m.plain)return Math.max(0,m.mix-SAFE);return m.known?Math.max(0,m.mix-Math.max(SAFE,mixLead()-MIX_LEAD+SAFE)):m.mix};
 
 /* ================= Decks ================= */
 const deckHTML=s=>`<div class="dh"><span class="badge">${s.toUpperCase()}</span><div class="meta"><b class="t">Empty deck</b><span class="ar">Load a playlist from the crate</span></div><span class="dcount"></span><span class="phr"></span><span class="bpm"></span><span class="st">EMPTY</span></div>
@@ -1027,7 +1029,7 @@ async function seekTo(ms,quiet){
   if(!S.track)return;
   if(tail){toast('Wait for the transition to finish');return}
   const max=seekMax();let t=Math.max(0,Math.round(ms));
-  if(t>max){t=Math.round(max);if(!quiet)toast(liveMix().known?'Stopped just before the transition so your mix still plays':'Stopped before the last minute so this transition can play and be learned')}
+  if(t>max){t=Math.round(max);if(!quiet)toast(liveMix().plain?'Stopped just before the end so the next song comes in cleanly':liveMix().known?'Stopped just before the transition so your mix still plays':'Stopped before the last minute so this transition can play and be learned')}
   userAct();lastJump=now();lastJumpTo=t;S.prog=t;S.at=now();
   const t0=now();try{await api('/me/player/seek?position_ms='+t,{method:'PUT'});seekLat.push(now()-t0);if(seekLat.length>5)seekLat.shift()}catch(e){toast(e.message)}
   setTimeout(poll,700);
@@ -1055,7 +1057,7 @@ async function mixIn(){
   }
   if(curPos()>=target-500){toast(m.known?'The transition is about to start':'Already in the last minute. Let it play to learn this transition');xfTo(live);return}
   toast(m.known?'Cueing up the transition into deck '+other().toUpperCase():'First time on this transition: jumping to the last minute so it can be learned');
-  const nx=D[other()].track;if(m.known&&nx)mixNow={key:S.track.id+'>'+nx.id,at:now(),mix:m.mix+OPT.offset*1000};
+  const nx=D[other()].track;if(m.known&&!m.plain&&nx)mixNow={key:S.track.id+'>'+nx.id,at:now(),mix:m.mix+OPT.offset*1000};
   await seekTo(target,true);xfTo(live);
 }
 
@@ -1183,10 +1185,17 @@ const setV=(el,k,v)=>{const key='_'+k;if(el[key]!==v){el[key]=v;el.style.setProp
 function frame(){
   requestAnimationFrame(frame);
   const t0=now(),busy=S.playing||tail||D.a.speed>.002||D.b.speed>.002||D.a.scr||D.b.scr||D.a.preview!=null||D.b.preview!=null||!$('#party').hidden;
-  const gap=!busy?500:OPT.eco?66:33;
+  const mode=charging&&OPT.anim==='balanced'?'full':OPT.anim||'balanced';
+  /* the spinning records stay smooth in every mode except Battery saver (rotating is cheap for the iPad) */
+  if(busy&&mode!=='saver'&&$('#party').hidden&&!REDUCED){const dt=Math.min(150,t0-(spinT||t0));spinT=t0;
+    for(const s of['a','b']){const d=D[s];if(!d.scr&&d.speed>.002){d.ang=(d.ang+dt*d.rpm*0.006*d.speed)%360;const tr=`rotate(${d.ang.toFixed(1)}deg)`;d.platter.style.transform=tr;d.rec.style.transform=tr;d._ang=d.ang;d._spun=true}}}
+  else spinT=0;
+  const gap=!busy?500:mode==='full'?0:mode==='saver'?66:33;
   if(t0-lastDraw<gap-4)return;lastDraw=t0;
   frameWork();
 }
+let spinT=0;
+let charging=false;try{navigator.getBattery?.().then(b=>{const u=()=>{charging=b.charging};u();b.addEventListener('chargingchange',u)}).catch(()=>{})}catch(e){}
 function frameWork(){
   const t=now(),dt=Math.min(150,t-lastF);lastF=t;
   const partyOn=!$('#party').hidden;
@@ -1197,7 +1206,7 @@ function frameWork(){
     /* platters speed up and slow down like a direct-drive motor */
     const target=d.track&&((s===live&&S.playing)||(tail&&tail.s===s))?1:0;
     d.speed+=(target-d.speed)*Math.min(1,dt/(target?260:520));
-    if(!d.scr&&!REDUCED)d.ang=(d.ang+dt*d.rpm*0.006*d.speed)%360;
+    if(!d.scr&&!REDUCED&&!d._spun)d.ang=(d.ang+dt*d.rpm*0.006*d.speed)%360;d._spun=false;
     if(!partyOn&&d.ang!==d._ang){d._ang=d.ang;const tr=`rotate(${d.ang.toFixed(1)}deg)`;d.platter.style.transform=tr;d.rec.style.transform=tr}
   }
   if(S.track){
@@ -1206,7 +1215,7 @@ function frameWork(){
     if(!d.swapping)setArm(d,START+(END-START)*f);
     setV(d.plat,'--p',f.toFixed(3));
     setT(d.elp,fmt(p));setT(d.rm,'-'+fmt(S.dur-p));
-    const zh=tail?'Mixing in':m.known&&p<m.mix?'Transition in <b>'+fmt(m.mix-p)+'</b>':m.known?'Transitioning':'Learning this transition';
+    const zh=tail?'Mixing in':m.plain?'No mix · next song in <b>'+fmt(Math.max(0,m.mix-p))+'</b>':m.known&&p<m.mix?'Transition in <b>'+fmt(m.mix-p)+'</b>':m.known?'Transitioning':'Learning this transition';
     if(d.zn._h!==zh){d.zn._h=zh;d.zn.innerHTML=zh;d.zn.className='zn '+(tail||m.known?'k':'u')}
     drawWave(d,f,{from:S.dur?m.mix/S.dur:1,known:m.known});
     }
@@ -1713,13 +1722,13 @@ function renderSkins(){
 $('#skins').addEventListener('click',e=>{const b=e.target.closest('.skin');if(!b)return;OPT.skin=b.dataset.id;saveOpt();applyOpt();renderSkins();for(const s of ['a','b'])if(s!==live&&!(tail&&tail.s===s))drawWave(D[s],0,null)});
 function openLook(){
   renderSkins();
-  $('#oFx').checked=OPT.fx;$('#oMeter').checked=OPT.meter;$('#oScrub').checked=OPT.scrub;$('#oScrSnd').checked=OPT.scrSnd;$('#oWake').checked=OPT.wake;$('#oLights').checked=OPT.lights;$('#oEco').checked=OPT.eco;$('#oQuant').checked=OPT.quant;$('#oAuto').checked=OPT.autoBpm;
+  $('#oFx').checked=OPT.fx;$('#oMeter').checked=OPT.meter;$('#oScrub').checked=OPT.scrub;$('#oScrSnd').checked=OPT.scrSnd;$('#oWake').checked=OPT.wake;$('#oLights').checked=OPT.lights;$('#oAnim').value=OPT.anim||'balanced';$('#oQuant').checked=OPT.quant;$('#oAuto').checked=OPT.autoBpm;
   $('#oLyr').value=OPT.lyrOff||0;$('#oLyrV').textContent=((OPT.lyrOff||0)/1000).toFixed(1)+'s';
   $('#oOff').value=OPT.offset;$('#oOffV').textContent=OPT.offset+'s';
   $('#look').hidden=false;
 }
 $('#lookB').addEventListener('click',openLook);$('#lX').addEventListener('click',()=>{$('#look').hidden=true});
-for(const[id,key]of[['oFx','fx'],['oMeter','meter'],['oScrub','scrub'],['oScrSnd','scrSnd'],['oWake','wake'],['oLights','lights'],['oEco','eco'],['oQuant','quant'],['oAuto','autoBpm']])$('#'+id).addEventListener('change',e=>{OPT[key]=e.target.checked;saveOpt();applyOpt();for(const k in BPMC)delete BPMC[k];for(const x of['a','b'])setBpmLabel(D[x]);if(key==='autoBpm'&&OPT.autoBpm&&pl.tracks.length)prefetchBpms(pl.tracks);if(key==='wake'&&!OPT.wake&&wl){wl.release();wl=null}});
+for(const[id,key]of[['oFx','fx'],['oMeter','meter'],['oScrub','scrub'],['oScrSnd','scrSnd'],['oWake','wake'],['oLights','lights'],['oQuant','quant'],['oAuto','autoBpm']])$('#'+id).addEventListener('change',e=>{OPT[key]=e.target.checked;saveOpt();applyOpt();for(const k in BPMC)delete BPMC[k];for(const x of['a','b'])setBpmLabel(D[x]);if(key==='autoBpm'&&OPT.autoBpm&&pl.tracks.length)prefetchBpms(pl.tracks);if(key==='wake'&&!OPT.wake&&wl){wl.release();wl=null}});
 $('#oLyr').addEventListener('input',e=>{OPT.lyrOff=+e.target.value;$('#oLyrV').textContent=(OPT.lyrOff/1000).toFixed(1)+'s';saveOpt()});
 $('#oOff').addEventListener('input',e=>{OPT.offset=+e.target.value;$('#oOffV').textContent=OPT.offset+'s';saveOpt();mxCache={};renderList()});
 $('#forget').addEventListener('click',()=>{LS.keys().filter(k=>k.startsWith('dk_mx')).forEach(LS.del);mxCache={};renderList();toast('Transitions cleared. They\'ll be learned again as you play')});
@@ -1794,6 +1803,8 @@ function openParty(){
 }
 function closeParty(){$('#party').hidden=true;try{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
 $('#partyB').addEventListener('click',openParty);$('#pX').addEventListener('click',closeParty);
+const ANAMES={full:'Full',balanced:'Balanced',saver:'Battery saver'},setAnimLbl=()=>{$('#pAnimQ').textContent='Animation: '+ANAMES[OPT.anim||'balanced']};setAnimLbl();
+$('#pAnimQ').addEventListener('click',()=>{const o=['full','balanced','saver'];OPT.anim=o[(o.indexOf(OPT.anim||'balanced')+1)%3];saveOpt();setAnimLbl();$('#oAnim').value=OPT.anim});
 $('#pGear').addEventListener('click',e=>{e.stopPropagation();const m=$('#pMenu');m.hidden=!m.hidden;$('#pGear').setAttribute('aria-expanded',String(!m.hidden))});
 $('#party').addEventListener('click',e=>{if(!e.target.closest('.ptop'))$('#pMenu').hidden=true});
 /* ---- party visuals: colours from the album art, backgrounds that move to the beat ---- */
@@ -1808,7 +1819,7 @@ function artColors(url){
   i.onerror=()=>{partyCols=[D.a.col,D.b.col]};i.src=url;
 }
 function drawFx(){
-  const c=$('#pFx'),mode=OPT.pmode||'album',r=mode==='album'?.35:OPT.eco?.6:1,W=c.clientWidth,H=c.clientHeight;if(!W)return; /* soft glows look the same at low resolution, for far less work */
+  const c=$('#pFx'),mode=OPT.pmode||'album',r=mode==='album'?.35:OPT.anim==='saver'?.6:1,W=c.clientWidth,H=c.clientHeight;if(!W)return; /* soft glows look the same at low resolution, for far less work */
   if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}
   const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(r,0,0,r,0,0);if(mode==='none')return;
   const t=(now()-pfx.t0)/1000,[c1,c2]=partyCols,pu=pulse,beat=pu>.9&&pfx.lastPulse<.6;pfx.lastPulse=pu;
@@ -1965,9 +1976,16 @@ function drawCount(){
 }
 function setPartyBg(im){
   const bg=$('#pBg');if(!im){bg.removeAttribute('src');return}
-  /* shrink the cover to 24px once; the browser's smooth upscaling gives the blur for free */
   const i=new Image();i.crossOrigin='anonymous';
-  i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.filter='saturate(1.5)';x.drawImage(i,0,0,24,24);bg.src=c.toDataURL()}catch(e){bg.removeAttribute('src')}};
+  i.onload=()=>{try{
+    /* blur it once here (3 box-blur passes ≈ a smooth gaussian), so nothing blurs live while the party runs */
+    const N=96,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.drawImage(i,0,0,N,N);
+    const im=x.getImageData(0,0,N,N),d=im.data,tmp=new Float32Array(N*N*4),R=7;
+    const pass=(src,dst,dx,dy)=>{for(let y=0;y<N;y++)for(let xx=0;xx<N;xx++){let r=0,g=0,b=0,n=0;for(let k=-R;k<=R;k++){const px=Math.min(N-1,Math.max(0,xx+k*dx)),py=Math.min(N-1,Math.max(0,y+k*dy)),o=(py*N+px)*4;r+=src[o];g+=src[o+1];b+=src[o+2];n++}const o=(y*N+xx)*4;dst[o]=r/n;dst[o+1]=g/n;dst[o+2]=b/n;dst[o+3]=255}};
+    let A=Float32Array.from(d);for(let k=0;k<3;k++){pass(A,tmp,1,0);pass(tmp,A,0,1)}
+    for(let o=0;o<d.length;o+=4){const r=A[o],g=A[o+1],b=A[o+2],l=(r+g+b)/3,sat=1.35,dim=.8;d[o]=Math.max(0,Math.min(255,(l+(r-l)*sat)*dim));d[o+1]=Math.max(0,Math.min(255,(l+(g-l)*sat)*dim));d[o+2]=Math.max(0,Math.min(255,(l+(b-l)*sat)*dim));d[o+3]=255}
+    x.putImageData(im,0,0);bg.src=c.toDataURL('image/jpeg',.9);
+  }catch(e){bg.removeAttribute('src')}};
   i.onerror=()=>bg.removeAttribute('src');i.src=im;
 }
 function drawParty(){
@@ -1980,7 +1998,7 @@ function drawParty(){
   setV($('#pBarI'),'width',(S.dur?p/S.dur*100:0).toFixed(1)+'%');
   const mk=$('#pMark');if(m.known){mk.style.display='block';mk.style.left=(m.mix/S.dur*100)+'%'}else mk.style.display='none';
   setT($('#pEl'),fmt(p));setT($('#pRm'),'-'+fmt(S.dur-p));
-  setT($('#pZn'),tail?'Mixing':m.known&&p<m.mix?'Transition in '+fmt(m.mix-p):'');
+  setT($('#pZn'),tail?'Mixing':m.plain?'Next song in '+fmt(Math.max(0,m.mix-p)):m.known&&p<m.mix?'Transition in '+fmt(m.mix-p):'');
   setT($('#pPhr'),D[live].phr.textContent);
   drawFx();drawLyrics(t,p);drawCount();
   const nx=tail?D.pending:D[other()].track;setT($('#pNext'),nx?'Up next: '+nx.name+' · '+artists(nx):'');
@@ -2054,6 +2072,8 @@ const jamLink=()=>LS.get('dk_jam')||'';
 function reqUrl(){const u=new URL('request.html',REDIRECT);u.searchParams.set('t',reqTopic());if(jamLink())u.searchParams.set('jam',jamLink());if(OPT.reqCd!==90)u.searchParams.set('cd',OPT.reqCd);return u.toString()}
 function loadQr(){if(qrLib)return qrLib;qrLib=new Promise((res,rej)=>{if(window.qrcode)return res(window.qrcode);const sc=document.createElement('script');sc.src='qrcode.js';sc.onload=()=>res(window.qrcode);sc.onerror=rej;document.head.appendChild(sc)});return qrLib}
 async function drawQr(el,text){try{const q=(await loadQr())(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){el.textContent='QR code unavailable'}}
+$('#oAnim').addEventListener('change',e=>{OPT.anim=e.target.value;saveOpt();try{setAnimLbl()}catch(err){}});
+if(OPT.eco){OPT.anim='saver';delete OPT.eco;saveOpt()}
 $('#rqCd').value=String(OPT.reqCd);$('#rqCd').addEventListener('change',e=>{OPT.reqCd=+e.target.value;J.set('dk_opt',OPT);renderReqCodes()});
 function renderReqCodes(){
   const on=!!OPT.req,jam=jamLink();
@@ -2065,19 +2085,31 @@ function renderReqs(){
   const r=getReqs(),open=r.filter(x=>!x.done);
   $('#reqN').hidden=!open.length;$('#reqN').textContent=open.length;
   $('#rqCount').textContent=r.length?`· ${open.length} waiting`:'';
-  $('#rqL').innerHTML=r.length?[...r].reverse().map(x=>`<li class="rq${x.done?' done':''}">${x.img?`<img src="${esc(x.img)}" alt="">`:'<span class="ph"></span>'}<span class="tx"><b>${esc(x.title)}</b><span>${esc(x.artist)}${x.from?' · from '+esc(x.from):''}${x.done?' · '+esc(x.done):''}</span></span>${x.done?'':`<button data-cue="${esc(x.id)}">Cue</button><button data-skip="${esc(x.id)}">Skip</button>`}</li>`).join(''):'<li class="empty-msg">No requests yet. Turn on requests and let friends scan the code.</li>';
+  $('#rqL').innerHTML=r.length?[...r].reverse().map(x=>`<li class="rq${x.done?' done':''}">${x.img?`<img src="${esc(x.img)}" alt="">`:'<span class="ph"></span>'}<span class="tx"><b>${esc(x.title)}</b><span>${esc(x.artist)}${x.from?' · from '+esc(x.from):''}${x.done?' · '+esc(x.done):''}${x.nos&&!x.done?' · <b style="color:#ff7a66">Not on Spotify</b>':''}</span></span>${x.done?'':`<button data-cue="${esc(x.id)}">Cue</button><button data-skip="${esc(x.id)}">Skip</button>`}</li>`).join(''):'<li class="empty-msg">No requests yet. Turn on requests and let friends scan the code.</li>';
 }
 function addReq(m){
   if(!m||m.type!=='req'||!m.title||!m.id)return;
   const r=getReqs();if(r.some(x=>x.id===m.id))return;
-  r.push({id:String(m.id).slice(0,40),title:String(m.title).slice(0,120),artist:String(m.artist||'').slice(0,120),isrc:String(m.isrc||'').slice(0,20),dur:+m.dur||0,img:/^https:\/\//.test(m.img||'')?String(m.img).slice(0,300):'',from:String(m.from||'').slice(0,30),at:Date.now()});
+  r.push({id:String(m.id).slice(0,40),title:String(m.title).slice(0,120),artist:String(m.artist||'').slice(0,120),isrc:String(m.isrc||'').slice(0,20),dur:+m.dur||0,img:/^https:\/\//.test(m.img||'')?String(m.img).slice(0,300):'',uri:/^spotify:track:[A-Za-z0-9]{1,40}$/.test(m.uri||'')?m.uri:'',from:String(m.from||'').slice(0,30),at:Date.now()});
   while(r.length>100)r.shift();J.set('dk_reqs',r);renderReqs();
+  if(!r[r.length-1].uri&&loggedIn()){const id=r[r.length-1].id;findOnSpotify(r[r.length-1]).then(t=>{const rr=getReqs(),y=rr.find(z=>z.id===id);if(!y)return;if(t)y.uri=t.uri;else y.nos=true;J.set('dk_reqs',rr);renderReqs()})}
   toast(`Request: ${m.title}${m.from?' (from '+String(m.from).slice(0,30)+')':''}`);
 }
 function startReqListen(){
   stopReqListen();if(!OPT.req||!window.EventSource)return;
   rqSrc=new EventSource(RQ_BASE+reqTopic()+'/sse?since=12h');
-  rqSrc.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;addReq(JSON.parse(d.message))}catch(err){}};
+  rqSrc.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);if(m?.type==='search'){if(Date.now()/1000-(d.time||0)<20)answerSearch(m)}else addReq(m)}catch(err){}};
+}
+/* Guests' search box: search Spotify with your login and send back the top matches,
+   so guests can only pick songs that are really on Spotify */
+const srchLog=[];
+async function answerSearch(m){
+  const q=String(m.q||'').slice(0,80).trim(),rid=String(m.rid||'').slice(0,12);if(!q||!/^[a-z0-9]+$/.test(rid))return;
+  const t=Date.now();while(srchLog.length&&t-srchLog[0]>60000)srchLog.shift();if(srchLog.length>=40)return;srchLog.push(t);
+  try{const j=await api('/search?type=track&limit=8&q='+encodeURIComponent(q));
+    const items=(j?.tracks?.items||[]).filter(x=>x&&x.id&&x.is_playable!==false).map(x=>({u:x.id,n:String(x.name).slice(0,70),a:artists(x).slice(0,60),i:((x.album?.images||[]).slice(-1)[0]?.url||''),d:x.duration_ms}));
+    await fetch(RQ_BASE+reqTopic()+'r',{method:'POST',body:JSON.stringify({type:'res',rid,items})});
+  }catch(e){}
 }
 function stopReqListen(){if(rqSrc){rqSrc.close();rqSrc=null}}
 async function findOnSpotify(x){
@@ -2091,8 +2123,8 @@ $('#rqL').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const r=getReqs();
   const x=r.find(y=>y.id===(b.dataset.cue||b.dataset.skip));if(!x)return;
   if(b.dataset.skip){x.done='skipped';J.set('dk_reqs',r);renderReqs();return}
-  b.disabled=true;const t=await findOnSpotify(x);
-  if(!t){b.disabled=false;return toast("Couldn't find that song on Spotify")}
+  b.disabled=true;let t=null;if(x.uri){try{t=await api('/tracks/'+x.uri.split(':').pop())}catch(e){}}if(!t)t=await findOnSpotify(x);
+  if(!t){x.nos=true;J.set('dk_reqs',r);renderReqs();b.disabled=false;return toast("That song isn't on Spotify")}
   await cueTrack(t);if(D.pending?.id===t.id){x.done='cued';J.set('dk_reqs',r)}else b.disabled=false;
   renderReqs();$('#reqS').hidden=true;
 });

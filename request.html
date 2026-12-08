@@ -31,6 +31,7 @@ li b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 li span{font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 li button{min-height:44px;padding:0 14px;background:var(--a);color:#0a0a0c;border:0}
 li button:disabled{opacity:.5}
+li.note span{white-space:normal;color:#ffb020}
 .msg{margin:14px 0;padding:12px 14px;border-radius:12px;background:#17181d;border:1px solid var(--line)}
 .msg.ok{border-color:#2a5a3a;background:#0f2417}
 .msg[hidden]{display:none}
@@ -43,7 +44,7 @@ li button:disabled{opacity:.5}
   <p>Search for a song and send it to the DJ. They'll see it right away.</p>
   <a class="jam" id="jam" hidden>Join the Spotify Jam</a>
   <div class="row2"><input id="name" placeholder="Your name (optional)" maxlength="30" autocomplete="nickname"></div>
-  <form class="row2" id="f"><input id="q" type="search" placeholder="Song or artist" autocomplete="off" enterkeyhint="search"><button type="submit">Search</button></form>
+  <form class="row2" id="f"><input id="q" type="search" placeholder="Start typing a song or artist" autocomplete="off" enterkeyhint="search"><button type="submit">Search</button></form>
   <div class="msg" id="msg" role="status" hidden></div>
   <ul id="res"></ul>
 </main>
@@ -61,21 +62,42 @@ if(!/^decks-[a-z0-9]{6,40}$/.test(topic))say('This request link looks incomplete
 $('#name').value=LS.get('rq_name')||'';
 $('#name').addEventListener('change',()=>LS.set('rq_name',$('#name').value.trim()));
 function jsonp(url){return new Promise((res,rej)=>{const cb='dz'+Math.random().toString(36).slice(2),s=document.createElement('script');const done=()=>{clearTimeout(tm);delete window[cb];s.remove()};const tm=setTimeout(()=>{done();rej(new Error('timeout'))},8000);window[cb]=d=>{done();res(d)};s.onerror=()=>{done();rej(new Error('network'))};s.src=url+(url.includes('?')?'&':'?')+'output=jsonp&callback='+cb;document.head.appendChild(s)})}
-let results=[];
-$('#f').addEventListener('submit',async e=>{
-  e.preventDefault();const q=$('#q').value.trim();if(!q)return;
-  $('#res').innerHTML='<li><span>Searching…</span></li>';
-  try{const r=await jsonp('https://api.deezer.com/search?limit=15&q='+encodeURIComponent(q));results=(r?.data||[]).filter(x=>x&&x.title);
-    $('#res').innerHTML=results.length?results.map((x,i)=>`<li><img src="${esc(x.album?.cover_medium||'')}" alt=""><span class="tx"><b>${esc(x.title)}</b><span>${esc(x.artist?.name||'')}</span></span><button data-i="${i}">Request</button></li>`).join(''):'<li><span>No songs found. Try different words.</span></li>';
-  }catch(err){$('#res').innerHTML='<li><span>Search isn\'t working right now. Try again in a moment.</span></li>'}
-});
+let results=[],seq=0,lastQ='',src='';
+/* Results come from the DJ's own Spotify (through the request relay), so every song you see
+   is really on Spotify. If the DJ's app doesn't answer in a few seconds, general results show instead. */
+const RT=topic+'r',pending=new Map();
+let es=null;
+function listen(){if(!window.EventSource||!/^decks-[a-z0-9]{6,40}$/.test(topic))return;es=new EventSource('https://ntfy.sh/'+RT+'/sse');es.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);const cb=pending.get(m.rid);if(cb){pending.delete(m.rid);cb(m)}}catch(err){}}}
+listen();
+function askDJ(q){return new Promise(res=>{
+  if(!es)return res(null);const rid=Math.random().toString(36).slice(2,10);
+  const tm=setTimeout(()=>{pending.delete(rid);res(null)},4500);
+  pending.set(rid,m=>{clearTimeout(tm);res(m)});
+  fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:JSON.stringify({type:'search',q,rid})}).catch(()=>{clearTimeout(tm);pending.delete(rid);res(null)});
+})}
+function show(note){
+  $('#res').innerHTML=(note?`<li class="note"><span>${esc(note)}</span></li>`:'')+(results.length?results.map((x,i)=>`<li><img src="${esc(x.img)}" alt=""><span class="tx"><b>${esc(x.title)}</b><span>${esc(x.artist)}${x.dur?' · '+Math.floor(x.dur/60)+':'+String(x.dur%60).padStart(2,'0'):''}</span></span><button data-i="${i}">Request</button></li>`).join(''):'<li><span>No songs found. Try different words.</span></li>');
+}
+async function search(q){
+  const my=++seq;lastQ=q;
+  if(!results.length)$('#res').innerHTML='<li><span>Searching…</span></li>';
+  const m=await askDJ(q);if(my!==seq)return;
+  if(m&&Array.isArray(m.items)){src='spotify';results=m.items.filter(x=>x&&/^[A-Za-z0-9]{1,40}$/.test(x.u)).map(x=>({uri:'spotify:track:'+x.u,title:x.n,artist:x.a,img:x.i||'',dur:Math.round((x.d||0)/1000)}));show('');return}
+  try{const r=await jsonp('https://api.deezer.com/search?limit=12&q='+encodeURIComponent(q));if(my!==seq)return;src='deezer';
+    results=(r?.data||[]).filter(x=>x&&x.title).map(x=>({dz:x.id,title:x.title,artist:x.artist?.name||'',img:x.album?.cover_medium||'',dur:x.duration||0}));
+    show("The DJ's app isn't answering, so these are general results. Some might not be on Spotify.");
+  }catch(err){if(my===seq)$('#res').innerHTML='<li><span>Search isn\'t working right now. Try again in a moment.</span></li>'}
+}
+let tq=0;
+$('#q').addEventListener('input',()=>{clearTimeout(tq);const q=$('#q').value.trim();if(q.length<2){seq++;results=[];lastQ='';$('#res').innerHTML='';return}tq=setTimeout(()=>{if(q!==lastQ)search(q)},500)});
+$('#f').addEventListener('submit',e=>{e.preventDefault();clearTimeout(tq);const q=$('#q').value.trim();if(q){$('#q').blur();search(q)}});
 $('#res').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-i]');if(!b)return;const x=results[+b.dataset.i];if(!x)return;
   const last=+(LS.get('rq_last')||0),left=COOLDOWN-(Date.now()-last);
   if(left>0)return say(`You can send another request in ${Math.ceil(left/1000)} seconds.`);
   b.disabled=true;b.textContent='Sending…';
-  let isrc='';try{const d=await jsonp('https://api.deezer.com/track/'+x.id);isrc=d?.isrc||''}catch(err){}
-  const msg={type:'req',id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),title:x.title,artist:x.artist?.name||'',isrc,dur:x.duration||0,img:x.album?.cover_medium||'',from:$('#name').value.trim().slice(0,30)};
+  let isrc='';if(x.dz){try{const d=await jsonp('https://api.deezer.com/track/'+x.dz);isrc=d?.isrc||''}catch(err){}}
+  const msg={type:'req',id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),title:x.title,artist:x.artist,isrc,dur:x.dur||0,img:x.img,uri:x.uri||'',from:$('#name').value.trim().slice(0,30)};
   try{
     const r=await fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:JSON.stringify(msg)});
     if(!r.ok)throw new Error(r.status);
