@@ -143,11 +143,10 @@ function show(note){
 async function search(q){
   const my=++seq;lastQ=q;
   if(!results.length)$('#res').innerHTML='<li><span>Searching…</span></li>';
-  const m=await askDJ(q);if(my!==seq)return;
-  if(m&&Array.isArray(m.items)){src='spotify';results=m.items.filter(x=>x&&/^[A-Za-z0-9]{1,40}$/.test(x.u)).map(x=>({uri:'spotify:track:'+x.u,title:x.n,artist:x.a,img:x.i||'',dur:Math.round((x.d||0)/1000)}));show('');return}
+  /* search Deezer directly: fast, free, and it never touches the DJ's Spotify limits */
   try{const r=await jsonp('https://api.deezer.com/search?limit=12&q='+encodeURIComponent(q));if(my!==seq)return;src='deezer';
     results=(r?.data||[]).filter(x=>x&&x.title).map(x=>({dz:x.id,title:x.title,artist:x.artist?.name||'',img:x.album?.cover_medium||'',dur:x.duration||0}));
-    show("The DJ's app isn't answering, so these are general results. Some might not be on Spotify.");
+    show('');
   }catch(err){if(my===seq)$('#res').innerHTML='<li><span>Search isn\'t working right now. Try again in a moment.</span></li>'}
 }
 let tq=0;
