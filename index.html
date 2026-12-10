@@ -611,13 +611,16 @@ html.pro .live .lamp,html.pro .tail .lamp{box-shadow:0 0 6px #ffcf6b}
   <div id="pFlash"></div><div id="pCount" aria-live="off"></div>
   <div id="pGame" hidden>
     <div id="gSetup" class="gpanel">
-      <h2>Guess the Tune</h2>
-      <p class="gsub">Pick genres and decades. Songs play from the hook and everyone races to name them.</p>
+      <div class="gmode" id="gMode"><button data-m="tune">Guess the Tune</button><button data-m="timeline">Timeline</button></div>
+      <h2 id="gHead">Guess the Tune</h2>
+      <p class="gsub" id="gSub">Pick genres and decades. Songs play from the hook and everyone races to name them.</p>
       <div class="glbl">Genre <small>(pick any)</small></div><div class="gchips" id="gGen"></div>
       <div class="glbl">Decade <small>(pick any)</small></div><div class="gchips" id="gDec"></div>
       <div class="grow"><label>Rounds <select id="gRounds"><option>5</option><option selected>10</option><option>20</option></select></label><label>Time <select id="gTime"><option value="15">15s</option><option value="20" selected>20s</option><option value="30">30s</option></select></label><label class="gchk"><input type="checkbox" id="gMe" checked> I'm playing on this screen</label><label>Songs from <select id="gSrc"><option value="deezer">Deezer (no Spotify limits)</option><option value="spotify">Spotify</option></select></label></div>
       <div class="grow" id="gPlRow"><input id="gPl" placeholder="Or paste a Deezer playlist link to play just that playlist" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-height:42px;border-radius:8px;border:1px solid #ffffff33;background:#0008;color:#fff;padding:0 12px;font:inherit"><button id="gPlX" hidden>Clear</button></div>
       <p id="gPlName" class="gsub" hidden style="margin:6px 0 0"></p>
+      <div class="grow" id="tlOpts" hidden><label>Cards to win <select id="tlWin"><option>5</option><option>7</option><option selected>10</option></select></label><label class="gchk"><input type="checkbox" id="tlSteal"> Steals (others can bet it's in a different spot)</label></div>
+      <div class="grow" id="tlTeamsRow" hidden><input id="tlTeams" placeholder="Teams playing on this screen, e.g. Mom, Dad (optional)" autocomplete="off" style="flex:1;min-height:42px;border-radius:8px;border:1px solid #ffffff33;background:#0008;color:#fff;padding:0 12px;font:inherit"></div>
       <div class="glbl">Players <small id="gJoinHint">Friends scan the code to join on their phones</small></div><div class="gplayers" id="gLobby"></div>
       <div class="grow"><button id="gStart" class="gbig">Start game</button><button id="gCancel">Cancel</button></div>
     </div>
@@ -630,6 +633,13 @@ html.pro .live .lamp,html.pro .tail .lamp{box-shadow:0 0 6px #ffcf6b}
         <div class="gopts" id="gOpts"></div>
         <p id="gMsg"></p>
       </div>
+    </div>
+    <div id="tlPlay" hidden>
+      <div class="tlhead"><b id="tlWho"></b><span id="tlInfo"></span></div>
+      <div class="tlnow"><div class="grec tlrec" id="tlRec"><img id="tlArt" alt="" hidden><b>?</b></div>
+        <div class="tlside"><h2 id="tlTitle">Where does this song go?</h2><p id="tlArtist"></p><p id="tlMsg"></p><button id="tlSkip">New song</button></div></div>
+      <div class="tlline" id="tlLine"></div>
+      <div class="tlstand" id="tlStand"></div>
     </div>
     <div id="gBoard" class="gpanel" hidden><h2 id="gBoardT">Leaderboard</h2><ol id="gBoardL"></ol><p id="gBoardS"></p><div class="grow" id="gEndBtns" hidden><button id="gAgain" class="gbig">Play again</button><button id="gDone">Back to the set</button></div></div>
   </div>
@@ -691,6 +701,19 @@ html.pro .live .lamp,html.pro .tail .lamp{box-shadow:0 0 6px #ffcf6b}
 .rq .tx span{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rq button{min-height:40px;padding:0 12px;flex:none}
 .rq.done{opacity:.45}
+/* ---- Timeline ---- */
+.gmode{display:flex;gap:6px;margin-bottom:12px}.gmode button{min-height:40px;background:#ffffff14;color:#fff;border:1px solid #ffffff26;font-weight:800}.gmode button.on{background:#fff;color:#000}
+#tlPlay{width:100%;max-width:1300px;color:#fff;display:flex;flex-direction:column;gap:18px}
+.tlhead{display:flex;justify-content:space-between;align-items:baseline;font-weight:800}.tlhead b{font-size:clamp(24px,3vw,40px)}.tlhead span{color:#fffb;text-transform:uppercase;letter-spacing:.06em;font-size:14px}
+.tlnow{display:flex;gap:28px;align-items:center}.grec.tlrec{width:min(22vw,30vh);height:min(22vw,30vh);flex:none}.tlside{flex:1;min-width:0}
+.tlside h2{font:800 clamp(24px,3.2vw,44px)/1.05 var(--head,inherit);margin:0}.tlside p{margin:6px 0 0;color:#fffc;font-size:18px}#tlMsg{font-weight:800;color:#fff}
+.tlline{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding:6px 2px 10px}
+.tlc{flex:none;width:clamp(96px,10vw,140px);border-radius:10px;background:#000b;border:1px solid #ffffff2a;padding:10px;display:flex;flex-direction:column;gap:4px}
+.tlc b{font:800 clamp(22px,2.4vw,32px)/1 var(--mono,inherit)}.tlc span{font-size:12px;line-height:1.2;color:#fffc;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.tlc.new{border:2px solid #3ddc84;background:#14552dcc}.tlc.bad{border:2px solid #ff6a5a;background:#5a1a1acc}
+.tls{flex:none;width:44px;border-radius:10px;border:2px dashed #ffffff40;background:transparent;color:#fff;font-size:20px;min-height:90px;padding:0}
+.tls:not(:disabled):hover,.tls.pick{border-color:#fff;background:#ffffff22}.tls:disabled{opacity:.25}.tls.steal{border-color:#ffcf6b}
+.tlstand{display:flex;gap:8px;flex-wrap:wrap}.tlstand span{background:#ffffff14;border-radius:99px;padding:6px 12px;font-weight:700}.tlstand span.on{background:#fff;color:#000}
 /* ---- Guess the Tune ---- */
 #pGame{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:max(80px,calc(env(safe-area-inset-top) + 70px)) 28px max(24px,env(safe-area-inset-bottom))}
 #party.game .pwrap,#party.game #pCount,#party.game #pFlash{display:none!important}
@@ -766,7 +789,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.10.3';
+const APP_VERSION='3.11';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -2287,9 +2310,14 @@ const GM={pool:[],on:false,phase:'',gid:'',cfg:null,n:0,players:new Map(),used:n
 const gnorm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s*[(\[][^)\]]*[)\]]/g,'').replace(/\s+-\s+.*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
 const gsel=J.get('dk_game',{gen:['hip-hop'],dec:[2000,2010],rounds:10,time:20,me:true});
 function gRenderSetup(){
+  const tl=gsel.mode==='timeline';for(const b of $('#gMode').children)b.classList.toggle('on',(b.dataset.m==='timeline')===tl);
+  $('#gHead').textContent=tl?'Timeline':'Guess the Tune';
+  $('#gSub').textContent=tl?'Take turns: a mystery song plays and you place it on your timeline by year. First to fill their timeline wins.':'Pick genres and decades. Songs play from the hook and everyone races to name them.';
+  $('#tlOpts').hidden=!tl;$('#tlTeamsRow').hidden=!tl;$('#gRounds').parentElement.hidden=tl;$('#gTime').parentElement.hidden=tl;$('#gSrc').parentElement.hidden=tl;
+  $('#tlWin').value=String(gsel.tlWin||10);$('#tlSteal').checked=!!gsel.tlSteal;$('#tlTeams').value=gsel.tlTeams||'';
   $('#gGen').innerHTML=GGEN.map(([k,l])=>`<button data-g="${k}" class="${gsel.gen.includes(k)?'on':''}">${esc(l)}</button>`).join('')+`<button data-g="*" class="${!gsel.gen.length?'on':''}">Any</button>`;
   $('#gDec').innerHTML=GDEC.map(([y,l])=>`<button data-d="${y}" class="${gsel.dec.includes(y)?'on':''}">${l}</button>`).join('')+`<button data-d="*" class="${!gsel.dec.length?'on':''}">Any</button>`;
-  $('#gSrc').value=gsel.src||'deezer';$('#gPlRow').hidden=!gDz();$('#gPl').value=gsel.plUrl||'';$('#gPlX').hidden=!gsel.pl;$('#gPlName').hidden=!gsel.pl;if(gsel.pl)$('#gPlName').textContent='Playing from: '+(gsel.plName||'your playlist')+' (genre and decade picks are ignored)';$('#gRounds').value=String(gsel.rounds);$('#gTime').value=String(gsel.time);$('#gMe').checked=gsel.me!==false;
+  $('#gSrc').value=gsel.src||'deezer';$('#gPlRow').hidden=!gDz()||gsel.mode==='timeline';$('#gPl').value=gsel.plUrl||'';$('#gPlX').hidden=!gsel.pl;$('#gPlName').hidden=!gsel.pl;if(gsel.pl)$('#gPlName').textContent='Playing from: '+(gsel.plName||'your playlist')+' (genre and decade picks are ignored)';$('#gRounds').value=String(gsel.rounds);$('#gTime').value=String(gsel.time);$('#gMe').checked=gsel.me!==false;
   gRenderLobby();
 }
 function gRenderLobby(){const ps=[...GM.players.values()].filter(p=>p.id!=='host');$('#gLobby').innerHTML=ps.length?ps.map(p=>`<span>${esc(p.name)}</span>`).join(''):'<span style="background:none;color:#fff8;font-weight:500">No phones yet. You can still play here.</span>'}
@@ -2332,7 +2360,7 @@ async function gSearchQ(q,off){if(Date.now()<backoff)return[];const j=await api(
    search has nothing to do with Spotify's limits. Billboard list first, then Deezer for the song,
    and the album's genre to match your picks. Requests go one at a time, well under Deezer's limit. ---- */
 const gTitleQ=t=>String(t).replace(/\s*[(\[][^)\]]*[)\]]/g,'').replace(/["]/g,'').trim();
-const gDz=()=>(gsel.src||'deezer')==='deezer';
+const gDz=()=>gsel.mode==='timeline'||(gsel.src||'deezer')==='deezer';
 const DZG={'hip-hop':['rap','hip'],rap:['rap','hip'],rnb:['r&b','rnb','soul'],pop:['pop'],rock:['rock'],country:['country'],edm:['electro','dance'],dance:['dance','electro'],latin:['latin'],reggaeton:['latin','reggaeton'],indie:['alternative','indie'],alt:['alternative','rock'],metal:['metal'],soul:['soul','funk','r&b'],jazz:['jazz'],kpop:['k-pop','asian'],afro:['african','afro']};
 let dzQ=Promise.resolve(),dzLast=0;
 function dzCall(path){const run=async()=>{const w=Math.max(0,dzLast+160-Date.now());if(w)await new Promise(r=>setTimeout(r,w));dzLast=Date.now();return jsonp('https://api.deezer.com/'+path)};const p=dzQ.then(run,run);dzQ=p.catch(()=>{});return p}
@@ -2362,7 +2390,7 @@ function dzToTrack(x,e){return{id:'dz'+x.id,dz:x.id,name:x.title_short||x.title,
 async function gFillDzPl(gen){
   await loadHot();let added=0;
   /* your own pasted playlist: every song in it, no filters */
-  if(gsel.pl){
+  if(gsel.pl&&gsel.mode!=='timeline'){
     if(!DZB['pl|'+gsel.pl])DZB['pl|'+gsel.pl]=dzTracks(gsel.pl,3).then(L=>L.filter(x=>x.preview&&x.readable!==false).map(x=>({x,h:{y:null}})));
     const L=await DZB['pl|'+gsel.pl];if(gen!==GM.fillGen)return 0;
     for(let k=0;k<6&&GM.pool.length<10;k++){const c=L.filter(o=>!GM.used.has(gnorm(o.x.title_short||o.x.title))&&!GM.pool.some(p=>p.t.dz===o.x.id));if(!c.length)break;const o=c[Math.floor(Math.random()*c.length)];GM.pool.push({t:dzToTrack(o.x),h:o.h,b:'pl|'+gsel.pl});added++}
@@ -2488,7 +2516,11 @@ async function gStart(){
   $('#gSetup').hidden=true;$('#gStart').disabled=false;
   gNext();
 }
-$('#gStart').addEventListener('click',async()=>{gUnlock();$('#gStart').disabled=true;await gStart();$('#gStart').disabled=false});
+$('#gMode').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;gsel.mode=b.dataset.m==='timeline'?'timeline':'tune';J.set('dk_game',gsel);gRenderSetup();gFillSoon()});
+$('#tlWin').addEventListener('change',e=>{gsel.tlWin=+e.target.value;J.set('dk_game',gsel)});
+$('#tlSteal').addEventListener('change',e=>{gsel.tlSteal=e.target.checked;J.set('dk_game',gsel)});
+$('#tlTeams').addEventListener('change',e=>{gsel.tlTeams=e.target.value.slice(0,120);J.set('dk_game',gsel)});
+$('#gStart').addEventListener('click',async()=>{if(gsel.mode==='timeline'){gUnlock();$('#gStart').disabled=true;await tlStart();$('#gStart').disabled=false;return}gUnlock();$('#gStart').disabled=true;await gStart();$('#gStart').disabled=false});
 $('#gCancel').addEventListener('click',()=>gQuit(true));
 async function gNext(){
   clearTimeout(GM.timer);
@@ -2580,6 +2612,7 @@ function gEnd(early){
 }
 async function gQuit(restore){
   try{gAud.pause()}catch(e){}
+  TL.on=false;clearTimeout(TL.timer);$('#tlPlay').hidden=true;
   clearTimeout(GM.timer);const was=GM.on;GM.on=false;GM.phase='';GM.cur=null;GM.next=null;GM.fillGen=(GM.fillGen||0)+1;GM.pool=[];
   $('#party').classList.remove('game');$('#pGame').hidden=true;gShowQr(false);partyId=null;
   if(!OPT.req)stopReqListen();
@@ -2591,7 +2624,7 @@ async function gQuit(restore){
   }
 }
 /* Play again: back to the setup screen (same players, scores reset) so you can change genres, decades, rounds */
-$('#gAgain').addEventListener('click',()=>{gUnlock();try{gAud.pause()}catch(e){}clearTimeout(GM.timer);
+$('#gAgain').addEventListener('click',()=>{gUnlock();try{gAud.pause()}catch(e){}clearTimeout(GM.timer);TL.on=false;$('#tlPlay').hidden=true;
   for(const p of GM.players.values()){p.score=0;p.streak=0;p.best=0;p.gain=0}GM.n=0;GM.on=false;GM.phase='setup';GM.cur=null;
   $('#gBoard').hidden=true;$('#gPlay').hidden=true;$('#gSetup').hidden=false;gRenderSetup();gSend({type:'lobby',players:[...GM.players.values()].filter(p=>p.id!=='host').map(p=>p.name)});gStartFillKeep()});
 $('#gDone').addEventListener('click',()=>gQuit(true));
@@ -2605,8 +2638,99 @@ function gOnMsg(m){
     gRenderLobby();clearTimeout(GM.sendT);GM.sendT=setTimeout(()=>gSend({type:'lobby',players:[...GM.players.values()].map(p=>p.name).slice(0,30),phase:GM.phase}),800);
     if(GM.phase==='round'&&GM.cur)setTimeout(()=>gSend({type:'round',n:GM.n,total:GM.cfg.rounds,ms:Math.max(0,GM.cur.start+GM.cfg.time-Date.now()),opts:GM.cur.opts.map(o=>({t:String(o.name).slice(0,70),a:String(o.artist).slice(0,50)}))}),300);
   }else if(m.type==='ans'&&m.n===GM.n)gAnswer(pid,Math.max(0,Math.min(3,+m.c|0)),+m.el);
+  else if(m.type==='tl_place'&&TL.on&&m.n===TL.n)tlPlace(pid,+m.slot|0);
+  else if(m.type==='tl_steal'&&TL.on&&m.n===TL.n)tlSteal(pid,+m.slot|0);
 }
 $('#pGameB').addEventListener('click',openGame);
+
+/* ================= Timeline =================
+   Teams take turns. Each turn a new mystery song plays and that team places it on their own timeline
+   (before, between or after the songs they already have). Right = the song joins their timeline.
+   First to the target wins. Years are when the song was a US hit (Billboard). Previews come from Deezer. */
+const TL={on:false,phase:'',n:0,turn:0,players:[],cur:null,placed:null,steals:new Map(),timer:0};
+const tlCard=(r)=>({t:r.track.name,a:(r.track.artists||[])[0]?.name||'',y:r.year,img:(r.track.album?.images||[])[0]?.url||''});
+function tlOk(cards,slot,y){return(slot===0||cards[slot-1].y<=y)&&(slot===cards.length||y<=cards[slot].y)}
+function tlInsert(cards,c){let i=0;while(i<cards.length&&cards[i].y<=c.y)i++;cards.splice(i,0,c);return i}
+async function tlSong(){for(let k=0;k<4;k++){const r=await gPrepare();if(!r)return null;GM.used.add(r.track.id);GM.used.add(gnorm(r.track.name));if(r.year)return r}return null}
+async function tlStart(){
+  GM.cfg={rounds:99,time:30000};GM.on=true;GM.phase='timeline';TL.on=true;TL.phase='deal';TL.n=0;TL.turn=0;TL.target=gsel.tlWin||10;TL.steal=!!gsel.tlSteal;
+  if(!GM.saved)GM.saved=S.track?{ctx:S.ctx?.uri||null,uri:S.track.uri,pos:Math.round(curPos()),playing:S.playing}:null;
+  if(GM.sig!==JSON.stringify([gsel.gen,gsel.dec,gsel.src,gsel.pl]))gStartFill();
+  if(S.playing)api('/me/player/pause',{method:'PUT',force:true}).catch(()=>{});
+  const ps=[...GM.players.values()].filter(p=>p.id!=='host').map(p=>({id:p.id,name:p.name,phone:true,cards:[]}));
+  const teams=String(gsel.tlTeams||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,8);
+  teams.forEach((n,i)=>ps.push({id:'t'+i,name:n.slice(0,20),phone:false,cards:[]}));
+  if(gsel.me!==false&&!teams.length)ps.unshift({id:'host',name:'You',phone:false,cards:[]});
+  if(!ps.length)ps.push({id:'host',name:'You',phone:false,cards:[]});
+  TL.players=ps;TL.solo=ps.length===1;TL.lives=3;
+  $('#gSetup').hidden=true;$('#gBoard').hidden=true;$('#gPlay').hidden=true;$('#tlPlay').hidden=false;
+  $('#tlWho').textContent='Dealing starting cards…';$('#tlInfo').textContent='';$('#tlLine').innerHTML='';$('#tlTitle').textContent='Getting songs ready';$('#tlArtist').textContent='';$('#tlMsg').textContent='';
+  /* every team starts with two songs: the start and end of their timeline (different years when possible) */
+  for(const p of ps)for(let k=0;k<2;k++){let r=null;for(let t=0;t<4;t++){r=await tlSong();if(!TL.on)return;if(!r||!p.cards.some(c=>c.y===r.year))break}
+    if(!r){toast("Couldn't get songs right now. Try again in a moment");return gQuit(true)}tlInsert(p.cards,tlCard(r))}
+  tlTurn();
+}
+function tlStandings(){return TL.players.map(p=>({id:p.id,n:p.name,c:p.cards.length}))}
+function tlRender(extra){
+  const P=TL.players[TL.turn],local=!P.phone,cards=P.cards;
+  $('#tlWho').textContent=(P.id==='host'?'Your':P.name+"'s")+' turn';$('#tlInfo').textContent=`${cards.length} of ${TL.target} cards`+(TL.solo?` · ${'♥'.repeat(TL.lives)}${'♡'.repeat(3-TL.lives)} · best ${+LS.get('dk_tlbest')||0}`:'');
+  let h='';for(let i=0;i<=cards.length;i++){
+    const pick=TL.placed===i,st=[...TL.steals.values()].some(v=>v.slot===i);
+    h+=`<button class="tls${pick?' pick':''}${st?' steal':''}" data-slot="${i}" ${local&&TL.phase==='place'?'':'disabled'} aria-label="Place here">${pick?'★':'▼'}</button>`;
+    if(extra&&extra.at===i)h+=`<div class="tlc ${extra.ok?'new':'bad'}"><b>${extra.y}</b><span>${esc(extra.t)}</span></div>`;
+    if(i<cards.length)h+=`<div class="tlc"><b>${cards[i].y}</b><span>${esc(cards[i].t)} · ${esc(cards[i].a)}</span></div>`;
+  }
+  $('#tlLine').innerHTML=h;
+  $('#tlStand').innerHTML=TL.players.map((p,i)=>`<span class="${i===TL.turn?'on':''}">${esc(p.name)} · ${p.cards.length}</span>`).join('');
+}
+async function tlTurn(){
+  if(!TL.on)return;clearTimeout(TL.timer);
+  TL.n++;TL.phase='loading';TL.placed=null;TL.steals=new Map();
+  const P=TL.players[TL.turn];
+  $('#tlRec').className='grec tlrec wait';$('#tlArt').hidden=true;$('#tlTitle').textContent='Where does this song go?';$('#tlArtist').textContent='';
+  $('#tlMsg').textContent=P.phone?`${P.name}, place it on your phone`:'Tap a ▼ to place it';tlRender();
+  const r=await tlSong();if(!TL.on)return;if(!r){toast("Couldn't get a song right now");return gQuit(true)}
+  TL.cur=r;
+  let url=null;try{const tr=await dzCall('track/'+r.track.dz);url=tr?.preview||null}catch(e){}
+  if(!TL.on)return;if(!url){TL.n--;return tlTurn()}
+  try{gAud.src=url;gAud.currentTime=0;await gAud.play()}catch(e){toast('Tap the screen to allow sound');}
+  TL.phase='place';$('#tlRec').className='grec tlrec';tlRender();
+  gSend({type:'tl_turn',n:TL.n,pid:P.id,name:P.name,tl:P.cards.map(c=>({y:c.y,t:String(c.t).slice(0,32)})),steal:TL.steal,stand:tlStandings()});
+}
+function tlPlace(pid,slot){
+  const P=TL.players[TL.turn];if(TL.phase!=='place'||pid!==P.id||slot<0||slot>P.cards.length)return;
+  TL.placed=slot;const thieves=TL.steal&&TL.players.some(p=>p.phone&&p.id!==P.id);
+  if(thieves){TL.phase='steal';$('#tlMsg').textContent='Anyone want to steal? 10 seconds to bet on a different spot…';tlRender();
+    gSend({type:'tl_placed',n:TL.n,slot,pid:P.id,name:P.name,tl:P.cards.map(c=>({y:c.y,t:String(c.t).slice(0,32)}))});
+    TL.timer=setTimeout(tlReveal,10000);}
+  else tlReveal();
+}
+function tlSteal(pid,slot){const P=TL.players[TL.turn];if(TL.phase!=='steal'||pid===P.id||slot===TL.placed||slot<0||slot>P.cards.length||TL.steals.has(pid))return;if([...TL.steals.values()].some(v=>v.slot===slot))return;TL.steals.set(pid,{slot,at:Date.now()});tlRender()}
+function tlReveal(){
+  if(!TL.on||!['place','steal'].includes(TL.phase))return;clearTimeout(TL.timer);TL.phase='reveal';
+  const P=TL.players[TL.turn],r=TL.cur,c=tlCard(r),ok=tlOk(P.cards,TL.placed,c.y);let thief=null;
+  if(!ok)for(const[pid,v]of[...TL.steals.entries()].sort((a,b)=>a[1].at-b[1].at))if(tlOk(P.cards,v.slot,c.y)){thief=TL.players.find(p=>p.id===pid);break}
+  const at=ok?TL.placed:tlInsert([...P.cards],c);
+  tlRender({at:ok?TL.placed:at,ok,y:c.y,t:c.t});
+  if(ok)tlInsert(P.cards,c);else if(thief)tlInsert(thief.cards,c);
+  if(c.img){$('#tlArt').src=c.img;$('#tlArt').hidden=false}$('#tlRec').className='grec tlrec done';
+  $('#tlTitle').textContent=c.t;$('#tlArtist').textContent=c.a+' · '+c.y;
+  $('#tlMsg').textContent=ok?`Right! ${P.id==='host'?'You keep':P.name+' keeps'} it.`:thief?`Wrong spot… ${thief.name} stole it!`:`Not quite. It was ${c.y}.`;
+  gSend({type:'tl_reveal',n:TL.n,pid:P.id,name:P.name,ok,thief:thief?.name||'',y:c.y,title:String(c.t).slice(0,70),artist:String(c.a).slice(0,50),img:c.img,stand:tlStandings()});
+  if(TL.solo&&!ok){TL.lives--;if(TL.lives>0)$('#tlMsg').textContent+=` ${TL.lives} ${TL.lives===1?'life':'lives'} left.`}
+  if(TL.solo){const b=+LS.get('dk_tlbest')||0;if(P.cards.length>b)LS.set('dk_tlbest',String(P.cards.length))}
+  const win=TL.players.find(p=>p.cards.length>=TL.target)||(TL.solo&&TL.lives<=0?{lost:true,...P}:null);
+  TL.timer=setTimeout(()=>{if(!TL.on)return;if(win)return tlEnd(win);TL.turn=(TL.turn+1)%TL.players.length;tlRender();tlTurn()},6000);
+}
+function tlEnd(w){
+  TL.phase='end';try{gAud.pause()}catch(e){}
+  $('#tlPlay').hidden=true;$('#gBoard').hidden=false;$('#gEndBtns').hidden=false;$('#gBoardT').textContent=w.lost?`Out of lives · ${w.cards.length} cards`:(w.id==='host'?'You win':w.name+' wins')+'! 🏆';
+  $('#gBoardL').innerHTML=[...TL.players].sort((a,b)=>b.cards.length-a.cards.length).map(p=>`<li class="${p.id===w.id?'me':''}"><span>${esc(p.name)}</span><b>${p.cards.length} cards</b></li>`).join('');$('#gBoardS').textContent=TL.solo?`Your best: ${+LS.get('dk_tlbest')||0} cards`:'';
+  gSend({type:'tl_end',winner:w.lost?'Nobody':w.name,wid:w.lost?'':w.id,stand:tlStandings()});
+  TL.on=false;
+}
+$('#tlLine').addEventListener('click',e=>{const b=e.target.closest('button[data-slot]');if(!b||b.disabled)return;const P=TL.players[TL.turn];if(P.phone)return;tlPlace(P.id,+b.dataset.slot)});
+$('#tlSkip').addEventListener('click',()=>{if(TL.phase!=='place')return;try{gAud.pause()}catch(e){}TL.n--;tlTurn()});
 
 /* Backup when Decks can't queue a song: copy the name, or jump straight to it in the Spotify app */
 function showBackup(title,artist,msg){
@@ -2714,7 +2838,7 @@ function addReq(m){
 function startReqListen(){
   stopReqListen();if(!(OPT.req||window.__gqr)||!window.EventSource)return;
   rqSrc=new EventSource(RQ_BASE+reqTopic()+'/sse?since=12h');
-  rqSrc.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);const fresh=Date.now()/1000-(d.time||0)<60;if(m?.type==='search'){if(fresh&&Date.now()/1000-(d.time||0)<20)answerSearch(m)}else if(m?.type==='join'||m?.type==='ans'){if(fresh)gOnMsg(m)}else if(OPT.req&&(d.time||0)*1000>(+LS.get('dk_rqclr')||0))addReq(m)}catch(err){}};
+  rqSrc.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event&&d.event!=='message')return;const m=JSON.parse(d.message);const fresh=Date.now()/1000-(d.time||0)<60;if(m?.type==='search'){if(fresh&&Date.now()/1000-(d.time||0)<20)answerSearch(m)}else if(['join','ans','tl_place','tl_steal'].includes(m?.type)){if(fresh)gOnMsg(m)}else if(OPT.req&&(d.time||0)*1000>(+LS.get('dk_rqclr')||0))addReq(m)}catch(err){}};
 }
 /* Guests' search box: search Spotify with your login and send back the top matches,
    so guests can only pick songs that are really on Spotify */
@@ -2794,7 +2918,7 @@ setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
   const rs=J.get('dk_resume',null);LS.del('dk_resume');if(rs&&rs.party&&Date.now()-rs.at<120000)openParty();
   initRequests();
 })();
-window.__decks={get GM(){return GM},gsel,gStartFill,gPrepare,DZB,cueTrack,cueQ,get plAnchor(){return plAnchor},get tab(){return tab},get audio(){return {state:AC?.state,choir:!!SB.choir,scratch:!!SB.scratch}},autoBpm,getLyrics,refreshQueue,isMixPair,checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
+window.__decks={TL,get GM(){return GM},gsel,gStartFill,gPrepare,DZB,cueTrack,cueQ,get plAnchor(){return plAnchor},get tab(){return tab},get audio(){return {state:AC?.state,choir:!!SB.choir,scratch:!!SB.scratch}},autoBpm,getLyrics,refreshQueue,isMixPair,checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
 }
 
 /* iPhone/iPad: after the keyboard or a picker (like Rounds/Time) closes, Safari can leave the page

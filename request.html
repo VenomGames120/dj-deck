@@ -85,16 +85,27 @@ const GS={gid:'',n:0,pick:-1,deadline:0,round:null,joined:'',tick:0};
 const myName=()=>$('#name').value.trim().slice(0,20)||'Player';
 const post=m=>fetch('https://ntfy.sh/'+encodeURIComponent(topic),{method:'POST',body:JSON.stringify(m)}).catch(()=>{});
 function join(){if(!/^decks-/.test(topic))return;GS.joined=GS.gid||'?';post({type:'join',gid:GS.gid,pid,name:myName()})}
-function tab(p){$('h1').textContent=p?'Guess the Tune':'Request a song';$('main>p').textContent=p?'Pick the song that\'s playing on the big screen. Faster right answers score more.':'Search for a song and send it to the DJ. They\'ll see it right away.';$('#tPlay').classList.toggle('on',p);$('#tReq').classList.toggle('on',!p);$('#vPlay').hidden=!p;$('#vReq').hidden=p;if(p){if(!$('#name').value.trim()){$('#name').focus();say('Type your name first so it shows on the leaderboard.')}else{$('#msg').hidden=true;join()}}}
+function tab(p){$('h1').textContent=p?'Party game':'Request a song';$('main>p').textContent=p?'Play along with the big screen: Guess the Tune or Timeline.':'Search for a song and send it to the DJ. They\'ll see it right away.';$('#tPlay').classList.toggle('on',p);$('#tReq').classList.toggle('on',!p);$('#vPlay').hidden=!p;$('#vReq').hidden=p;if(p){if(!$('#name').value.trim()){$('#name').focus();say('Type your name first so it shows on the leaderboard.')}else{$('#msg').hidden=true;join()}}}
 $('#tPlay').addEventListener('click',()=>tab(true));$('#tReq').addEventListener('click',()=>tab(false));
 $('#name').addEventListener('change',()=>{if(!$('#vPlay').hidden&&$('#name').value.trim()){$('#msg').hidden=true;join()}});
 const board=b=>`<ol class="gb">${(b||[]).map((p,i)=>`<li><em>${i+1}</em><span class="${p.id===pid?'me':''}" style="flex:1">${esc(p.n)}${p.id===pid?' (you)':''}</span>${p.g?`<small style="color:#3ddc84">+${p.g}</small>`:''}<b>${p.s|0}</b></li>`).join('')}</ol>`;
+/* Timeline on your phone: your cards in year order with a "here" button between each */
+function tlList(cards,skip,act){let h='<div class="gopts">';for(let i=0;i<=cards.length;i++){
+  if(act&&i!==skip)h+=`<button data-tl="${act}" data-slot="${i}" style="min-height:48px;align-items:center;border-style:dashed">${i===0?'Before '+cards[0]?.y:i===cards.length?'After '+cards[i-1]?.y:'Between '+cards[i-1].y+' and '+cards[i].y}</button>`;
+  else if(act&&i===skip)h+=`<div style="text-align:center;color:#ffcf6b;font-weight:700">★ their pick</div>`;
+  if(i<cards.length)h+=`<div style="padding:10px 12px;border-radius:10px;background:#1d1e24;border:1px solid var(--line)"><b style="font-size:20px">${cards[i].y}</b> <span style="color:var(--dim)">${esc(cards[i].t)}</span></div>`}
+  return h+'</div>'}
+const stand=s=>s&&s.length?`<p style="margin:12px 0 0;color:var(--dim)">${s.map(x=>esc(x.n)+' '+x.c).join(' · ')}</p>`:'';
 function gRound(m,age){
   GS.round=m;GS.n=m.n;GS.pick=-1;GS.deadline=Date.now()+Math.max(0,(m.ms||20000)-age);
   $('#gCard').innerHTML=`<div class="gtop"><span>Round ${m.n} of ${m.total}</span><span id="gLeft"></span></div><div class="gbar"><i id="gB"></i></div><h2>What's playing?</h2><div class="gopts">${(m.opts||[]).map((o,i)=>`<button data-c="${i}"><b>${esc(o.t)}</b><small>${esc(o.a)}</small></button>`).join('')}</div><p id="gM" style="margin:10px 0 0"></p>`;
   clearInterval(GS.tick);GS.tick=setInterval(()=>{const l=Math.max(0,GS.deadline-Date.now()),b=$('#gB');if(!b)return clearInterval(GS.tick);b.style.transform=`scaleX(${l/(m.ms||20000)})`;$('#gLeft').textContent=Math.ceil(l/1000)+'s';if(!l){clearInterval(GS.tick);if(GS.pick<0){$('#gM').textContent="Time's up";for(const x of $('#gCard').querySelectorAll('.gopts button'))x.disabled=true}}},100);
 }
 $('#gCard').addEventListener('click',e=>{
+  const tb=e.target.closest('button[data-tl]');
+  if(tb){if(!GS.tl||GS.tl.done)return;GS.tl.done=true;for(const x of $('#gCard').querySelectorAll('button[data-tl]'))x.disabled=true;tb.classList.add('pick');
+    post({type:tb.dataset.tl==='p'?'tl_place':'tl_steal',gid:GS.gid,n:GS.tl.n,slot:+tb.dataset.slot,pid,name:myName()});
+    const p=document.createElement('p');p.textContent=tb.dataset.tl==='p'?'Placed! Watch the big screen.':'Steal locked in!';$('#gCard').appendChild(p);return}
   const b=e.target.closest('button[data-c]');if(!b||GS.pick>=0||Date.now()>GS.deadline+1000)return;
   GS.pick=+b.dataset.c;b.classList.add('pick');for(const x of $('#gCard').querySelectorAll('.gopts button'))x.disabled=true;
   const el=(GS.round.ms||20000)-(GS.deadline-Date.now());
@@ -105,7 +116,7 @@ function gMsg(m,age){
   if(!m||!m.gid)return;
   if(m.gid!==GS.gid){if(m.type==='closed')return;GS.gid=m.gid;GS.n=0}
   if(!$('#vPlay').hidden&&GS.joined!==GS.gid&&$('#name').value.trim())join();
-  if(m.type==='lobby'){if(!GS.n)$('#gCard').innerHTML=`<h2>Guess the Tune</h2><p style="margin:0 0 6px">You're in! The game starts soon.</p><p style="margin:0">Players: ${esc((m.players||[]).join(', ')||'just you so far')}</p>`}
+  if(m.type==='lobby'){if(!GS.n&&!GS.tl)$('#gCard').innerHTML=`<h2>Guess the Tune</h2><p style="margin:0 0 6px">You're in! The game starts soon.</p><p style="margin:0">Players: ${esc((m.players||[]).join(', ')||'just you so far')}</p>`}
   else if(m.type==='round'){if((m.n>GS.n||(m.n===GS.n&&GS.round?.n!==m.n))&&(m.ms||0)-age>500)gRound(m,age)}
   else if(m.type==='reveal'){
     if(m.n<GS.n)return;clearInterval(GS.tick);GS.n=m.n;
@@ -114,7 +125,22 @@ function gMsg(m,age){
     $('#gCard').innerHTML=`<div class="gtop"><span>Round ${m.n} of ${m.total}</span></div><div class="gbig">${GS.pick<0?'No answer':got?'Correct! +'+(me?.g||0):'Not this time'}</div><div class="grev">${m.img?`<img src="${esc(m.img)}" alt="">`:''}<div><b>${esc(m.title)}</b><br><span style="color:var(--dim)">${esc(m.artist)}</span></div></div><h2 style="font-size:18px;margin-top:8px">Leaderboard</h2>${board(m.board)}`;
   }
   else if(m.type==='end'){clearInterval(GS.tick);const i=(m.board||[]).findIndex(p=>p.id===pid);$('#gCard').innerHTML=`<h2>Final scores</h2><p class="gbig" style="color:var(--ink)">${i>=0?(i===0?'You won! 🏆':'You finished #'+(i+1)):'Thanks for watching'}</p>${board(m.board)}`}
-  else if(m.type==='closed'){clearInterval(GS.tick);$('#gCard').innerHTML='<h2>Guess the Tune</h2><p style="margin:0">The game is over. Waiting for the DJ to start another…</p>';GS.n=0}
+  else if(m.type==='tl_turn'){
+    if(GS.tl&&GS.tl.n>=m.n&&GS.tl.gid===GS.gid)return; /* already showing this turn */
+    GS.tl={n:m.n,gid:GS.gid,mine:m.pid===pid,cards:m.tl||[],done:false};GS.n=0;clearInterval(GS.tick);
+    const me=m.pid===pid;
+    $('#gCard').innerHTML=`<div class="gtop"><span>Timeline</span><span>${me?'Your turn':esc(m.name)+"'s turn"}</span></div><h2>${me?'Where does this song go?':'Listen…'}</h2><p style="margin:0 0 8px;color:var(--dim)">${me?'Tap the spot where it fits by year.':m.steal?'If they get it wrong, you can steal it in a moment.':'Watch the big screen.'}</p>${tlList(m.tl||[],me?-1:null,me?'p':null)}${stand(m.stand)}`;
+  }
+  else if(m.type==='tl_placed'){
+    if(m.pid===pid||!GS.tl||GS.tl.n!==m.n)return;
+    $('#gCard').innerHTML=`<div class="gtop"><span>Timeline</span><span>Steal?</span></div><h2>${esc(m.name)} placed it</h2><p style="margin:0 0 8px;color:var(--dim)">Think it goes somewhere else? Tap that spot within 10 seconds to steal it.</p>${tlList(m.tl||[],m.slot,'s')}`;
+  }
+  else if(m.type==='tl_reveal'){
+    const me=m.pid===pid,stole=m.thief&&m.thief===myName();
+    $('#gCard').innerHTML=`<div class="gtop"><span>Timeline</span></div><div class="gbig">${me?(m.ok?'Right! It\'s yours.':'Not quite'):stole?'You stole it! 🎉':m.ok?esc(m.name)+' got it':esc(m.name)+' missed it'}</div><div class="grev">${m.img?`<img src="${esc(m.img)}" alt="">`:''}<div><b>${esc(m.title)}</b><br><span style="color:var(--dim)">${esc(m.artist)} · ${m.y}</span></div></div>${stand(m.stand)}`;
+  }
+  else if(m.type==='tl_end'){$('#gCard').innerHTML=`<h2>${m.wid===pid?'You win! 🏆':esc(m.winner)+' wins! 🏆'}</h2>${stand(m.stand)}`}
+  else if(m.type==='closed'){clearInterval(GS.tick);GS.tl=null;$('#gCard').innerHTML='<h2>Guess the Tune</h2><p style="margin:0">The game is over. Waiting for the DJ to start another…</p>';GS.n=0}
 }
 if(window.EventSource&&/^decks-[a-z0-9]{6,40}$/.test(topic)){
   const ge=new EventSource('https://ntfy.sh/'+topic+'g/sse?since=90s');
