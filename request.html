@@ -47,6 +47,10 @@ li.note span{white-space:normal;color:#ffb020}
 .gopts button.pick{border-color:#fff}.gopts button.right{background:#14552d;border-color:#3ddc84}.gopts button.wrong{background:#5a1a1a;border-color:#ff6a5a}
 .grev{display:flex;gap:12px;align-items:center;margin:4px 0 10px}.grev img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#26272d}
 .gbig{font-size:22px;font-weight:800;margin:6px 0}
+/* Timeline list on phones: compact rows so a full timeline fits without much scrolling */
+.tlv{gap:6px}.tlv button{min-height:44px!important;font-size:14px}.tlv>div{padding:8px 12px!important}
+.tlv.tight{gap:3px}.tlv.tight button{min-height:32px!important;font-size:12px;border-width:1px}.tlv.tight>div{padding:4px 10px!important;font-size:14px}.tlv.tight>div b{font-size:15px!important}
+.tlv>div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;max-width:70%;vertical-align:bottom}
 ol.gb{margin:10px 0 0;padding:0;list-style:none}ol.gb li{gap:10px;font-weight:700}ol.gb li span{color:var(--ink);font-size:16px}ol.gb li .me{color:var(--a)}ol.gb li em{font-style:normal;color:var(--dim);width:22px}
 </style>
 </head>
@@ -90,7 +94,7 @@ $('#tPlay').addEventListener('click',()=>tab(true));$('#tReq').addEventListener(
 $('#name').addEventListener('change',()=>{if(!$('#vPlay').hidden&&$('#name').value.trim()){$('#msg').hidden=true;join()}});
 const board=b=>`<ol class="gb">${(b||[]).map((p,i)=>`<li><em>${i+1}</em><span class="${p.id===pid?'me':''}" style="flex:1">${esc(p.n)}${p.id===pid?' (you)':''}</span>${p.g?`<small style="color:#3ddc84">+${p.g}</small>`:''}<b>${p.s|0}</b></li>`).join('')}</ol>`;
 /* Timeline on your phone: your cards in year order with a "here" button between each */
-function tlList(cards,skip,act){let h='<div class="gopts">';for(let i=0;i<=cards.length;i++){
+function tlList(cards,skip,act){let h=`<div class="gopts tlv${cards.length>5?' tight':''}">`;for(let i=0;i<=cards.length;i++){
   if(act&&i!==skip)h+=`<button data-tl="${act}" data-slot="${i}" style="min-height:48px;align-items:center;border-style:dashed">${i===0?'Before '+cards[0]?.y:i===cards.length?'After '+cards[i-1]?.y:'Between '+cards[i-1].y+' and '+cards[i].y}</button>`;
   else if(act&&i===skip)h+=`<div style="text-align:center;color:#ffcf6b;font-weight:700">★ their pick</div>`;
   if(i<cards.length)h+=`<div style="padding:10px 12px;border-radius:10px;background:#1d1e24;border:1px solid var(--line)"><b style="font-size:20px">${cards[i].y}</b> <span style="color:var(--dim)">${esc(cards[i].t)}</span></div>`}

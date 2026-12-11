@@ -707,7 +707,18 @@ html.pro .live .lamp,html.pro .tail .lamp{box-shadow:0 0 6px #ffcf6b}
 .tlhead{display:flex;justify-content:space-between;align-items:baseline;font-weight:800}.tlhead b{font-size:clamp(24px,3vw,40px)}.tlhead span{color:#fffb;text-transform:uppercase;letter-spacing:.06em;font-size:14px}
 .tlnow{display:flex;gap:28px;align-items:center}.grec.tlrec{width:min(22vw,30vh);height:min(22vw,30vh);flex:none}.tlside{flex:1;min-width:0}
 .tlside h2{font:800 clamp(24px,3.2vw,44px)/1.05 var(--head,inherit);margin:0}.tlside p{margin:6px 0 0;color:#fffc;font-size:18px}#tlMsg{font-weight:800;color:#fff}
-.tlline{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding:6px 2px 10px}
+.tlline{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px 6px;padding:6px 2px 10px}
+.tlp{display:flex;gap:6px;align-items:stretch}
+.tlline.c2 .tlc{width:clamp(82px,8.4vw,116px);padding:8px}.tlline.c2 .tlc b{font-size:clamp(18px,2vw,26px)}.tlline.c2 .tls{width:36px;min-height:76px}
+.tlline.c3 .tlc{width:clamp(74px,7.2vw,100px);padding:7px}.tlline.c3 .tlc b{font-size:clamp(16px,1.7vw,22px)}.tlline.c3 .tlc span{-webkit-line-clamp:2;font-size:11px}.tlline.c3 .tls{width:30px;min-height:66px}
+@media(max-width:700px){
+  #tlPlay{gap:12px}.tlnow{gap:14px}.grec.tlrec{width:min(30vw,22vh);height:min(30vw,22vh)}
+  .tlside h2{font-size:22px}.tlside p{font-size:15px}.tlhead b{font-size:22px}
+  .tlline .tlc,.tlline.c2 .tlc,.tlline.c3 .tlc{width:72px;padding:6px}.tlline .tlc b{font-size:17px}.tlline .tlc span{font-size:10px;-webkit-line-clamp:2}
+  .tlline .tls,.tlline.c2 .tls,.tlline.c3 .tls{width:30px;min-height:60px;font-size:15px}
+  #party.game #pQr{transform:scale(.55);transform-origin:bottom right} /* small join code so it doesn't cover the timeline */
+  .tlhead{flex-wrap:wrap;gap:4px}
+}
 .tlc{flex:none;width:clamp(96px,10vw,140px);border-radius:10px;background:#000b;border:1px solid #ffffff2a;padding:10px;display:flex;flex-direction:column;gap:4px}
 .tlc b{font:800 clamp(22px,2.4vw,32px)/1 var(--mono,inherit)}.tlc span{font-size:12px;line-height:1.2;color:#fffc;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .tlc.new{border:2px solid #3ddc84;background:#14552dcc}.tlc.bad{border:2px solid #ff6a5a;background:#5a1a1acc}
@@ -789,7 +800,7 @@ const now=()=>performance.now();
 const artists=t=>(t?.artists||[]).map(a=>a.name).join(', ');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const APP_VERSION='3.11';
+const APP_VERSION='3.11.1';
 const CLIENT_ID_DEFAULT='0425f4ad66ef4ddba87bb018334ca54a';
 let clientId=LS.get('dk_cid')||CLIENT_ID_DEFAULT;
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -2676,11 +2687,13 @@ function tlRender(extra){
   $('#tlWho').textContent=(P.id==='host'?'Your':P.name+"'s")+' turn';$('#tlInfo').textContent=`${cards.length} of ${TL.target} cards`+(TL.solo?` · ${'♥'.repeat(TL.lives)}${'♡'.repeat(3-TL.lives)} · best ${+LS.get('dk_tlbest')||0}`:'');
   let h='';for(let i=0;i<=cards.length;i++){
     const pick=TL.placed===i,st=[...TL.steals.values()].some(v=>v.slot===i);
-    h+=`<button class="tls${pick?' pick':''}${st?' steal':''}" data-slot="${i}" ${local&&TL.phase==='place'?'':'disabled'} aria-label="Place here">${pick?'★':'▼'}</button>`;
+    h+=`<span class="tlp"><button class="tls${pick?' pick':''}${st?' steal':''}" data-slot="${i}" ${local&&TL.phase==='place'?'':'disabled'} aria-label="Place here">${pick?'★':'▼'}</button>`;
     if(extra&&extra.at===i)h+=`<div class="tlc ${extra.ok?'new':'bad'}"><b>${extra.y}</b><span>${esc(extra.t)}</span></div>`;
     if(i<cards.length)h+=`<div class="tlc"><b>${cards[i].y}</b><span>${esc(cards[i].t)} · ${esc(cards[i].a)}</span></div>`;
+    h+='</span>';
   }
-  $('#tlLine').innerHTML=h;
+  /* the line wraps onto more rows instead of scrolling sideways, and cards get smaller as it fills up */
+  const L=$('#tlLine'),n=cards.length+(extra?1:0);L.className='tlline'+(n>8?' c3':n>5?' c2':'');L.innerHTML=h;
   $('#tlStand').innerHTML=TL.players.map((p,i)=>`<span class="${i===TL.turn?'on':''}">${esc(p.name)} · ${p.cards.length}</span>`).join('');
 }
 async function tlTurn(){
@@ -2918,7 +2931,7 @@ setInterval(()=>{if(!document.hidden)checkUpdate()},10*60000);
   const rs=J.get('dk_resume',null);LS.del('dk_resume');if(rs&&rs.party&&Date.now()-rs.at<120000)openParty();
   initRequests();
 })();
-window.__decks={TL,get GM(){return GM},gsel,gStartFill,gPrepare,DZB,cueTrack,cueQ,get plAnchor(){return plAnchor},get tab(){return tab},get audio(){return {state:AC?.state,choir:!!SB.choir,scratch:!!SB.scratch}},autoBpm,getLyrics,refreshQueue,isMixPair,checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
+window.__decks={TL,tlRender,get GM(){return GM},gsel,gStartFill,gPrepare,DZB,cueTrack,cueQ,get plAnchor(){return plAnchor},get tab(){return tab},get audio(){return {state:AC?.state,choir:!!SB.choir,scratch:!!SB.scratch}},autoBpm,getLyrics,refreshQueue,isMixPair,checkUpdate,APP_VERSION,S,D,MX,get live(){return live},get tail(){return tail},seekMax,liveMix,OPT,FX,fire,backup,restore};
 }
 
 /* iPhone/iPad: after the keyboard or a picker (like Rounds/Time) closes, Safari can leave the page
